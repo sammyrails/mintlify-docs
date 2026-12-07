@@ -282,7 +282,7 @@
                             "reference": "blk_…",
                             "inProcess": false,
                             "failed": true,
-                            "reason": "Coverage Route Not Permitted Or Invalid Country Code",
+                            "reason": "No country code, or country not under Coverage.",
                             "country": ""
                           }
                         ]

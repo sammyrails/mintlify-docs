@@ -57,7 +57,7 @@ Bulk answer:
     "items": [
       { "phone": "2348012345678", "reference": "blk_…", "inProcess": true,  "failed": false, "reason": "In Process", "country": "…" },
       { "phone": "2348098765432", "reference": "blk_…", "inProcess": true,  "failed": false, "reason": "In Process", "country": "…" },
-      { "phone": "08011112222",   "reference": "blk_…", "inProcess": false, "failed": true,  "reason": "Coverage Route Not Permitted Or Invalid Country Code", "country": "" }
+      { "phone": "08011112222",   "reference": "blk_…", "inProcess": false, "failed": true,  "reason": "No country code, or country not under Coverage.", "country": "" }
     ]
   }
 }
@@ -125,7 +125,8 @@ Set `templateInUse: true` and pass `template.templateId` and `template.indexes` 
 | `403`  | `Sender ID Has not Been Approved for Message`                   | Wait for approval or use another sender.                        |
 | `403`  | `Account Has not Been Approved for Messages`                    | Contact support to go live.                                     |
 | `403`  | `Account Has No Coverage. Please Contact Support`               | Ask for coverage.                                               |
-| `403`  | `Message Coverage Route Not Permitted …`                         | The number's country is not enabled for you, or the number has no country code. |
+| `403`  | `Country not on your account. Add it under Coverage.`           | Add the country on the Coverage page, or check the country code. |
+| `403`  | `Country not available yet. Please contact support.`            | Contact support.                                                |
 | `403`  | `Message is too long: …`                                        | Shorten the text (see pages above).                             |
 | `403`  | `Insufficient Balance. Please Topup`                            | Top up.                                                         |
 | `403`  | `Message Reference Has Been Used`                               | Use a new `reference`.                                          |
