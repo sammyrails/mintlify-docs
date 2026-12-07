@@ -1,5 +1,14 @@
 ---
 title: "Get Senders"
-description: "This resource allows you to get all sender IDs to your account"
+description: "List the sender IDs on your account"
 openapi: "GET /getSenderIds"
 ---
+
+Only senders with `IsApproved: true` can be used to send. Pages start at **0**; `perPage` is 1–100 (default 20). See [Pages](/introduction#pages-lists).
+
+```bash
+curl "https://api.bleeprs.com/api/getSenderIds?page=0&perPage=20" \
+  -H "Authorization: Bearer $BLEEPRS_KEY"
+```
+
+Each item in `data.Items` includes `ID`, `SenderID` (the name you pass as `senderId`), `Description`, `UseCases`, `IsApproved`, `CreatedAt` and `UpdatedAt`.

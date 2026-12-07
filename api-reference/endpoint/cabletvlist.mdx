@@ -40,10 +40,6 @@ The `data` field is an array of bouquet entries. Each entry contains the fields 
   Package amount in Naira.
 </ResponseField>
 
-<ResponseField name="percentage" type="number">
-  Customer commission rate for the package, when available.
-</ResponseField>
-
 ## Example Response
 
 ```json
@@ -57,8 +53,7 @@ The `data` field is an array of bouquet entries. Each entry contains the fields 
       "network": "DSTV",
       "productCode": "DSTV_PACKAGE_CODE",
       "description": "DSTV Compact",
-      "amount": 15700,
-      "percentage": 1.0
+      "amount": 15700
     }
   ]
 }

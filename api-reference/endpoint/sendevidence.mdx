@@ -1,10 +1,124 @@
 ---
 title: "Send Evidence"
-description: "Send verify Evidence to your users"
+description: "Send a one-time password (OTP) to your user's phone"
 openapi: "POST /sendEvidence"
 ---
 
-<Tip>
-  Evidence can be seen as a Verify API - That API that is used for sending OTP
-  to multi-factor authentication
-</Tip>
+Send Evidence is the Bleeprs **verify (OTP) API**. We create a random code, send it by SMS, and never store it in readable form. You never see the code: you only get a `reference`, and later ask us to check what your user typed with [Confirm Evidence](/api-reference/endpoint/confirmevidence).
+
+### How the flow works
+
+<Steps>
+  <Step title="Your server calls Send Evidence">
+    Send the user's phone number and your approved sender ID. You get back
+    `202` with a `reference` in `data`.
+  </Step>
+  <Step title="Keep the reference with that user">
+    Save the reference on **your server**, tied to the user's login or sign-up
+    session. Do not let the browser or app choose which reference to confirm.
+  </Step>
+  <Step title="The user types the code">
+    The SMS reads, for example: `Your OTP is: 482913. Expires in 5 minutes.`
+  </Step>
+  <Step title="Your server calls Confirm Evidence">
+    Send the saved reference and what the user typed. `202` with `data: "OK"`
+    means the code is correct. Any other answer means it is not.
+  </Step>
+</Steps>
+
+### Request fields
+
+| Field            | Required | Default   | Rules                                                                                     |
+| ---------------- | -------- | --------- | ----------------------------------------------------------------------------------------- |
+| `senderId`       | Yes      |           | A sender ID approved for your account.                                                    |
+| `receiverNumber` | Yes      |           | Full international number, digits only, e.g. `2348012345678`. No `+`, no leading `0`.     |
+| `format`         | No       | `numeric` | `numeric` (digits) or `alphanumeric` (capital letters and digits).                        |
+| `numberOfDigits` | No       | `6`       | Code length: **6 to 10** for both formats.                                                |
+| `seconds`        | No       | `300`     | **Expiry of the code, in seconds.** **60** (1 minute) to **86400** (24 hours). Examples: `120` = 2 minutes, `600` = 10 minutes, `3600` = 1 hour. Not sent = 5 minutes. |
+| `sendtoEmail`    | No       | `false`   | Also email the code. Needs `emails`.                                                      |
+| `emails`         | If `sendtoEmail` |   | List of email addresses for the copy.                                                     |
+| `isBulk`         | No       | `false`   | Must be `false`. An OTP goes to one number.                                               |
+
+Values outside these ranges are **refused** (`403`, the message names the allowed range), never silently changed.
+
+### Setting the expiry
+
+You choose how long each code works with `seconds`. The user is told the expiry in the SMS (`Expires in 10 minutes`), and Confirm Evidence answers `Evidence Expired` after that time. Pick the shortest time that suits your users: 5 minutes is common for logins; up to 24 hours suits email-style links or slow sign-ups.
+
+### Examples
+
+<CodeGroup>
+
+```bash Numeric (default)
+curl -X POST https://api.bleeprs.com/api/sendEvidence \
+  -H "Authorization: Bearer $BLEEPRS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "senderId": "YOURSENDER",
+    "receiverNumber": "2348012345678"
+  }'
+```
+
+```bash Alphanumeric, 8 characters, 10 minutes
+curl -X POST https://api.bleeprs.com/api/sendEvidence \
+  -H "Authorization: Bearer $BLEEPRS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "senderId": "YOURSENDER",
+    "receiverNumber": "2348012345678",
+    "format": "alphanumeric",
+    "numberOfDigits": 8,
+    "seconds": 600
+  }'
+```
+
+</CodeGroup>
+
+Success (`202`):
+
+```json
+{
+  "gatewayStatus": "00",
+  "gatewayMessage": "Sucessfully Processed",
+  "requestReference": "…",
+  "data": "k3Q9vXbT2mLp7RzA0cWe"
+}
+```
+
+`data` is the **reference** (20 letters and digits). You can also use it with [Message Status](/api-reference/endpoint/msq) to see whether the SMS was delivered.
+
+### What the user receives
+
+| `format`       | Example SMS                                         |
+| -------------- | --------------------------------------------------- |
+| `numeric`      | `Your OTP is: 482913. Expires in 5 minutes.`         |
+| `alphanumeric` | `Your OTP is: YH7J-2TKM. Expires in 10 minutes.`     |
+
+- Alphanumeric codes never use `0`, `O`, `1`, `I` or `L`, so they cannot be misread.
+- Alphanumeric codes are shown in groups with a dash for easy reading. The user may type them with or without the dash, in capitals or small letters.
+- The expiry is written as hours, minutes or seconds (`Expires in 2 hours`, `Expires in 90 seconds`).
+- An OTP is one SMS page and is charged like a normal SMS.
+
+### Errors
+
+| Status | `data` (example)                                                       | What to do                                                |
+| ------ | ---------------------------------------------------------------------- | --------------------------------------------------------- |
+| `403`  | `numberOfDigits must be between 6 and 10 for numeric codes`            | Fix the value.                                            |
+| `403`  | `seconds must be between 60 and 86400`                                 | Fix the value.                                            |
+| `403`  | `format must be numeric or alphanumeric`                               | Fix the value.                                            |
+| `403`  | `Send Evidence goes to one number`                                     | Remove `isBulk`.                                          |
+| `403`  | `Sender ID Has not Been Approved for Message`                          | Use an approved sender ID.                                |
+| `403`  | `Insufficient Balance. Please Topup`                                   | Top up your wallet.                                       |
+| `403`  | `Message Coverage Route Not Permitted …`                                | The number's country is not enabled for your account.     |
+| `403`  | `ReceiverNumber Required or Invalid`                                   | Send the full international number.                       |
+| `503`  | `Service temporarily unavailable. Please try again`                    | Retry after a few seconds.                                |
+
+If the SMS cannot be sent for any reason, **no code is kept and nothing is charged**: just call Send Evidence again.
+
+### Good practice
+
+- **Limit resends** in your own app (for example one new code per 60 seconds per user) so nobody can make you pay for floods of SMS.
+- **A new code cancels the older one.** When you send a new code to the same phone number, the previous unused code for that number stops working as soon as the new SMS is sent. Always replace the saved reference with the new one. If the new send fails (for example low balance), the previous code keeps working.
+- Codes are separate per phone number: sending to one number never affects codes sent to other numbers.
+- Never log or show the reference to anyone but your own server.
+- Use the `seconds` you need: the shorter the expiry, the safer the code.

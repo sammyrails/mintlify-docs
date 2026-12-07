@@ -1,5 +1,18 @@
 ---
 title: "Create Phonebook"
-description: "Create a new phone book"
+description: "Create a phonebook for bulk sends"
 openapi: "POST /craetePhonebook"
 ---
+
+<Note>
+  The path is spelt `/craetePhonebook` (with "craete"). Use it exactly like that.
+</Note>
+
+```bash
+curl -X POST https://api.bleeprs.com/api/craetePhonebook \
+  -H "Authorization: Bearer $BLEEPRS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "Customers Lagos", "description": "Newsletter list" }'
+```
+
+Both `name` and `description` are required (`403 Name and Description are Required`). Success is `202` with the new phonebook in `data`; keep its `ID` and add numbers with [Create Contacts](/api-reference/endpoint/createcontact).

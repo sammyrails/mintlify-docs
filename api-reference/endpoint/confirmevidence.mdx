@@ -1,5 +1,84 @@
 ---
 title: "Confirm Evidence"
-description: "Confirm or verify evidence"
+description: "Check the code your user typed"
 openapi: "POST /confirmEvidence"
 ---
+
+Send the `reference` from [Send Evidence](/api-reference/endpoint/sendevidence) and the code your user typed. Only a **`202` with `data: "OK"`** means the code is correct. Treat every other answer as "not verified".
+
+### Request fields
+
+| Field       | Required | Rules                                                                                                      |
+| ----------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| `reference` | Yes      | The reference returned by Send Evidence, from **your server's** record of this user.                       |
+| `otp`       | Yes      | What the user typed, **as text** (codes can start with `0`). Spaces and dashes are ignored; letters may be small or capital. |
+
+```bash
+curl -X POST https://api.bleeprs.com/api/confirmEvidence \
+  -H "Authorization: Bearer $BLEEPRS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "reference": "k3Q9vXbT2mLp7RzA0cWe",
+    "otp": "048291"
+  }'
+```
+
+Correct code (`202`):
+
+```json
+{
+  "gatewayStatus": "00",
+  "gatewayMessage": "Sucessfully Processed",
+  "requestReference": "…",
+  "data": "OK"
+}
+```
+
+### Rules
+
+- **A code works once.** After a correct confirm, the same reference answers `Evidence Expired`.
+- **Only the newest code for a phone number works.** After a new Send Evidence to the same number, the older reference answers `Evidence Expired`.
+- **5 tries per code.** Wrong tries 1–4 answer `Evidence Do Not Match`; the 5th wrong try answers `Too many wrong attempts. Request a new code.` and removes the code, so later tries answer `Evidence Expired`. Ask for a new code.
+- **Expiry** is the `seconds` you chose when sending (default 5 minutes).
+- A reference only works with API keys of the **same business** that sent it.
+- A missing `reference` or `otp` is refused and **does not** use up a try.
+
+### Answers
+
+| Status | `data`                                            | Meaning / what to do                                                       |
+| ------ | ------------------------------------------------- | -------------------------------------------------------------------------- |
+| `202`  | `OK`                                              | Correct. Log the user in / mark the number as verified.                    |
+| `403`  | `Evidence Do Not Match`                           | Wrong code. The user may try again (up to 5 tries in total).               |
+| `403`  | `Too many wrong attempts. Request a new code.`    | Stop accepting tries for this reference; offer "Send a new code".          |
+| `403`  | `Evidence Expired`                                | Expired, already used, replaced by a newer code for the same number, or unknown reference. Offer "Send a new code". |
+| `403`  | `reference and otp are required`                  | Send both fields.                                                          |
+| `400`  | `Invalid request body`                            | The body is not valid JSON.                                                |
+| `503`  | `Service temporarily unavailable. Please try again` | Temporary problem. Retry the same request; it is safe.                   |
+
+### Example: your server
+
+```js
+// Node.js example. BLEEPRS_KEY stays on your server.
+async function confirmCode(session, typedCode) {
+  const res = await fetch("https://api.bleeprs.com/api/confirmEvidence", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.BLEEPRS_KEY}`,
+      "Content-Type": "application/json",
+    },
+    // The reference comes from YOUR session store, never from the browser.
+    body: JSON.stringify({ reference: session.otpReference, otp: String(typedCode) }),
+  });
+  const body = await res.json();
+  if (res.status === 202 && body.data === "OK") {
+    session.otpReference = null; // used up
+    return { ok: true };
+  }
+  return { ok: false, reason: body.data }; // show a friendly message to the user
+}
+```
+
+<Warning>
+  Do not treat a `200`-range status alone as success: check `data === "OK"` too.
+  And never decide "verified" in the browser or app; decide it on your server.
+</Warning>

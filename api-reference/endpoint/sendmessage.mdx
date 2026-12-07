@@ -4,6 +4,136 @@ openapi: "POST /sendMessage"
 ---
 
 <Tip>
-  Ensure the Sender ID Or Template have been pre-approved for the coverage
-  before attempting to send a message.
+  Make sure your Sender ID (and template, if you use one) is approved, and your
+  account has coverage for the receiver's country, before sending.
 </Tip>
+
+### One number or a phonebook
+
+| You want to…               | Send                                                                 | `data` on success (`202`)                  |
+| -------------------------- | -------------------------------------------------------------------- | ------------------------------------------ |
+| Message one number         | `receiverNumber` (full international number, e.g. `2348012345678`)   | The message **reference** (text)           |
+| Message a whole phonebook  | `isBulk: true` and `phoneBookId`                                     | `totalSent`, `totalNotSent`, `items` list  |
+
+`202` means the message was **charged and queued**, not yet delivered. Use [Message Status](/api-reference/endpoint/msq) or your [webhook](/webhook) to follow it.
+
+<CodeGroup>
+
+```bash One number
+curl -X POST https://api.bleeprs.com/api/sendMessage \
+  -H "Authorization: Bearer $BLEEPRS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "senderId": "YOURSENDER",
+    "receiverNumber": "2348012345678",
+    "messageBody": "Your order A-1742 has shipped."
+  }'
+```
+
+```bash Phonebook (bulk)
+curl -X POST https://api.bleeprs.com/api/sendMessage \
+  -H "Authorization: Bearer $BLEEPRS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "senderId": "YOURSENDER",
+    "messageBody": "Happy New Year from all of us!",
+    "isBulk": true,
+    "phoneBookId": 12
+  }'
+```
+
+</CodeGroup>
+
+Bulk answer:
+
+```json
+{
+  "gatewayStatus": "00",
+  "gatewayMessage": "Sucessfully Processed",
+  "requestReference": "…",
+  "data": {
+    "totalSent": 2,
+    "totalNotSent": 1,
+    "items": [
+      { "phone": "2348012345678", "reference": "blk_…", "inProcess": true,  "failed": false, "reason": "In Process", "country": "…" },
+      { "phone": "2348098765432", "reference": "blk_…", "inProcess": true,  "failed": false, "reason": "In Process", "country": "…" },
+      { "phone": "08011112222",   "reference": "blk_…", "inProcess": false, "failed": true,  "reason": "Coverage Route Not Permitted Or Invalid Country Code", "country": "" }
+    ]
+  }
+}
+```
+
+### Your own reference (optional)
+
+Pass `reference` to use your own ID for a single message (for example your order number). It must be **unique**: a reference already used answers `403 Message Reference Has Been Used`. Without it we create one starting with `blprs_mg_`. Bulk messages always get our references (`blk_…`), one per number.
+
+### SMS pages and special characters
+
+Long messages are sent as several SMS **pages**, and each page is charged. Every page holds **160 places**. Each character takes:
+
+| Character                                                                 | Places |
+| ------------------------------------------------------------------------- | ------ |
+| Letters A–Z a–z, digits, space, new line, common signs (`. , ! ? @ £ $ % & ( ) + - * / : ; < = > " ' _ #`) and some accented letters (`é è à ñ ü ö ä Ç Ø Å`) | 1 |
+| `^ { } \ [ ] ~ \|` and `€`                                                | 2      |
+| `₦` (sent as the letters `NGN`)                                            | 3      |
+| Any other special character (for example `’ “ ”`, `•`, `–`, `ç`, `©`, `` ` ``) | 4      |
+| Emoji (for example 😀 🎉 🙏)                                               | 5      |
+
+Each character is counted on its own. Some emoji are built from several characters (for example ❤️, flags, skin tones, families) and count more than 5. Pages = places ÷ 160, rounded up. A message can use at most **5 pages (800 places)**.
+
+| Message                                        | Places | Pages |
+| ---------------------------------------------- | ------ | ----- |
+| 160 plain letters                              | 160    | 1     |
+| 161 plain letters                              | 161    | 2     |
+| `Pay ₦5,000 today` (16 characters)             | 18     | 1     |
+| 150 plain letters + 2 emoji                    | 160    | 1     |
+| 150 plain letters + 3 emoji                    | 165    | 2     |
+
+<Warning>
+  **Emoji and most special characters are not shown on most phones.** An emoji
+  usually arrives as `????` and other special characters as `?`. Use plain
+  letters where you can, write straight quotes `' "` instead of curly ones
+  `’ “ ”`, and write currency as `NGN` (we change `₦` to `NGN` for you).
+</Warning>
+
+- `₦` is changed to `NGN` only in the SMS. Your message history keeps your own text.
+- For a few destinations only one page can be delivered. There, a longer message is cut at 160 places and charged as one page.
+- Too long: `403 Message is too long: it needs 6 SMS pages and the most allowed is 5 (…)`. Nothing is charged.
+
+### Bulk sends: all or nothing
+
+- Each phone number in the phonebook is sent **once**, even if it is saved twice.
+- Each number uses the coverage for its own country. Numbers your account cannot reach (or saved without a country code) are listed in `items` with `failed: true` and are **not charged**.
+- We work out the full cost **before** sending. If your wallet cannot pay for every message, **nothing is sent or charged**:
+
+```text
+403 Insufficient Balance. This send costs 125.50 NGN for 500 messages; your wallet has 100.00 NGN. Nothing was sent or charged. Please Topup
+```
+
+- `503 Message could not be sent. Nothing was charged. Please try again` is safe to retry.
+
+### Sending with a template
+
+Set `templateInUse: true` and pass `template.templateId` and `template.indexes` (one value per placeholder). `messageBody` must still be present (any short text); the template text is what is sent. See [Create Templates](/api-reference/endpoint/createtemplate) for placeholder rules. The template must be **approved**.
+
+### Errors
+
+| Status | `data`                                                          | What to do                                                      |
+| ------ | --------------------------------------------------------------- | --------------------------------------------------------------- |
+| `403`  | `Sender, Body, Receiver Required`                               | Send `senderId` and `messageBody`.                              |
+| `403`  | `ReceiverNumber Required or Invalid`                            | Full international number (7+ digits).                         |
+| `403`  | `Sender ID Has not Been Approved for Message`                   | Wait for approval or use another sender.                        |
+| `403`  | `Account Has not Been Approved for Messages`                    | Contact support to go live.                                     |
+| `403`  | `Account Has No Coverage. Please Contact Support`               | Ask for coverage.                                               |
+| `403`  | `Message Coverage Route Not Permitted …`                         | The number's country is not enabled for you, or the number has no country code. |
+| `403`  | `Message is too long: …`                                        | Shorten the text (see pages above).                             |
+| `403`  | `Insufficient Balance. Please Topup`                            | Top up.                                                         |
+| `403`  | `Message Reference Has Been Used`                               | Use a new `reference`.                                          |
+| `403`  | `PhonebookId Required for Bulk Message`                         | Send `phoneBookId`.                                             |
+| `403`  | `Phonebook Does Not Exist For Organisation`                     | Check the ID with Get Phonebook.                                |
+| `403`  | `No Contact Exist in this Phonebook Or Invalid Phonebook ID`    | Add contacts first.                                             |
+| `403`  | `Template Has Not Been Approved For Use` / `TemplateID Does not exist` | Check the template.                                      |
+| `403`  | `This template needs 2 values; 1 was sent`                      | Send one value per placeholder.                                 |
+| `403`  | `Email List Cannot Be Empty If Email is Enabled` / `Subject Cannot Be Empty If Email is Enabled` | Send `emails` and `subject` with `sendtoEmail`. |
+| `422`  | `Error Processing Message`                                      | Nothing was charged. Retry.                                     |
+| `503`  | `Message could not be sent. …`                                  | Nothing was charged. Retry.                                     |

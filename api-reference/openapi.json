@@ -17,33 +17,127 @@
           "Messages"
         ],
         "summary": "Sender ID",
-        "description": "Sender ID",
+        "description": "Your sender IDs. Only IsApproved true can send.",
         "operationId": "senderId",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "description": "Page number. **Pages start at 0** (0 = first page).",
             "schema": {
               "type": "integer",
-              "example": "0"
+              "minimum": 0,
+              "default": 0,
+              "example": 0
             }
           },
           {
             "name": "perPage",
             "in": "query",
+            "description": "Items per page, 1 to 100 (larger values are treated as 100).",
             "schema": {
               "type": "integer",
-              "example": "5"
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "ddddd",
+            "description": "One page of results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "00"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Sucessfully Processed"
+                    },
+                    "requestReference": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "TotalPages": {
+                          "type": "integer"
+                        },
+                        "CurrentPage": {
+                          "type": "integer"
+                        },
+                        "TotalRecords": {
+                          "type": "integer"
+                        },
+                        "NextPage": {
+                          "type": "string"
+                        },
+                        "PreviousPage": {
+                          "type": "string"
+                        },
+                        "Items": {
+                          "type": "array",
+                          "nullable": true,
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "example": {
+                    "gatewayStatus": "00",
+                    "gatewayMessage": "Sucessfully Processed",
+                    "requestReference": "…",
+                    "data": {
+                      "TotalPages": 1,
+                      "CurrentPage": 0,
+                      "TotalRecords": 1,
+                      "NextPage": "",
+                      "PreviousPage": "",
+                      "Items": [
+                        {}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Invalid Authorization"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Too many requests"
                 }
               }
             }
@@ -57,7 +151,7 @@
           "Messages"
         ],
         "summary": "Send Message",
-        "description": "Send Message",
+        "description": "Send an SMS to one number, or to every number in a phonebook (isBulk). 160 places per page, at most 5 pages; emoji count 5, other special characters 4, ₦ is sent as NGN (3). A bulk send is all or nothing on balance.",
         "operationId": "sendMessage",
         "requestBody": {
           "content": {
@@ -67,40 +161,39 @@
                 "properties": {
                   "emails": {
                     "type": "array",
-                    "description": "A copy of this message can be sent to these email addresses. **(attarcts extra cost)**",
+                    "description": "Email copies of the message. Needed when sendtoEmail is true.",
                     "items": {
                       "type": "string",
-                      "example": "sam@bleeprs.com"
+                      "example": "ops@example.com"
                     },
                     "example": [
-                      "sam@bleeprs.com",
-                      "john@bleeprs.com"
+                      "ops@example.com"
                     ]
                   },
                   "isBulk": {
                     "type": "boolean",
-                    "description": "`Enable` or `Disable` if this meessage is bulk or not",
+                    "description": "true = send to every number in phoneBookId (each number once).",
                     "example": false
                   },
                   "messageBody": {
                     "type": "string",
-                    "description": "Message body with expected number of characters",
-                    "example": "Hey there"
+                    "description": "Required. The text. Also required (any short text) when templateInUse is true.",
+                    "example": "Your order A-1742 has shipped."
                   },
                   "phoneBookId": {
                     "type": "number",
-                    "description": "Phonebook ID must be passed if `isBulk` is set to `true`",
-                    "example": 4
+                    "description": "Required when isBulk is true.",
+                    "example": 12
                   },
                   "receiverNumber": {
                     "type": "string",
-                    "description": "Target phone number for delivery",
-                    "example": "15678909999"
+                    "description": "Required for a single send. Full international number, digits only, e.g. 2348012345678.",
+                    "example": "2348012345678"
                   },
                   "senderId": {
                     "type": "string",
-                    "description": "Pre-approved sender id based on the region and route",
-                    "example": "SUPERHUMAN"
+                    "description": "Required. A sender ID approved for your account.",
+                    "example": "YOURSENDER"
                   },
                   "sendtoEmail": {
                     "type": "boolean",
@@ -109,7 +202,7 @@
                   },
                   "subject": {
                     "type": "string",
-                    "description": "The subject of the email if `sendtoEmail` is set to `true`",
+                    "description": "Required when sendtoEmail is true: the email subject.",
                     "example": "Thanks for Applying"
                   },
                   "template": {
@@ -118,7 +211,7 @@
                     "properties": {
                       "indexes": {
                         "type": "array",
-                        "description": "The required parameters for encapsulating the template",
+                        "description": "One value per placeholder number, in order: the first fills {{1}}, the second {{2}}, and so on. Needs at least as many values as the highest placeholder number; extra values are ignored. Text or numbers; empty values are refused. Not needed for a template without placeholders.",
                         "items": {
                           "type": "string",
                           "example": "Samuel"
@@ -130,7 +223,7 @@
                       },
                       "templateId": {
                         "type": "string",
-                        "description": "The template ID",
+                        "description": "The template ID from Get Templates. The template must be approved.",
                         "example": "BLR_TID_IbZprJAfeSwsBdMJBfkv"
                       }
                     }
@@ -139,6 +232,11 @@
                     "type": "boolean",
                     "description": "Used if the message should be sent using a template",
                     "example": true
+                  },
+                  "reference": {
+                    "type": "string",
+                    "description": "Optional, single sends only. Your own unique ID for this message; a used one is refused.",
+                    "example": "order-A-1742"
                   }
                 }
               }
@@ -146,8 +244,134 @@
           }
         },
         "responses": {
-          "200": {
-            "description": ""
+          "202": {
+            "description": "Charged and queued. Single: data is the reference. Bulk: data has totalSent, totalNotSent and items.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "examples": {
+                  "Single": {
+                    "value": {
+                      "gatewayStatus": "00",
+                      "gatewayMessage": "Sucessfully Processed",
+                      "requestReference": "…",
+                      "data": "blprs_mg_xxxxxxxxxxxx"
+                    }
+                  },
+                  "Bulk": {
+                    "value": {
+                      "gatewayStatus": "00",
+                      "gatewayMessage": "Sucessfully Processed",
+                      "requestReference": "…",
+                      "data": {
+                        "totalSent": 1,
+                        "totalNotSent": 1,
+                        "items": [
+                          {
+                            "phone": "2348012345678",
+                            "reference": "blk_…",
+                            "inProcess": true,
+                            "failed": false,
+                            "reason": "In Process",
+                            "country": "…"
+                          },
+                          {
+                            "phone": "08011112222",
+                            "reference": "blk_…",
+                            "inProcess": false,
+                            "failed": true,
+                            "reason": "Coverage Route Not Permitted Or Invalid Country Code",
+                            "country": ""
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Invalid Authorization"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refused; nothing charged. data says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Message is too long: it needs 6 SMS pages and the most allowed is 5 (…)"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not processed; nothing charged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Error Processing Message"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Too many requests"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporary problem; nothing charged; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Message could not be sent. Nothing was charged. Please try again"
+                }
+              }
+            }
           }
         }
       }
@@ -158,49 +382,94 @@
           "Evidence"
         ],
         "summary": "Send Evidence",
-        "description": "Send Evidence",
+        "description": "Send a one-time password (OTP) by SMS. Returns a reference; check the user's code with Confirm Evidence. A new code to the same number cancels the older unused one.",
         "operationId": "sendEvidence",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "senderId",
+                  "receiverNumber"
+                ],
                 "properties": {
-                  "emails": {
-                    "type": "array",
-                    "description": "A copy of this message can be sent to these email addresses",
-                    "items": {
-                      "type": "string",
-                      "example": "sam@bleep,com"
-                    },
-                    "example": [
-                      "sam@bleep,com"
-                    ]
-                  },
-                  "numberOfDigits": {
-                    "type": "number",
-                    "description": "The number of digits to be sent as an OTP **[6 - 100]**",
-                    "example": 8
+                  "senderId": {
+                    "type": "string",
+                    "description": "Required. A sender ID approved for your account.",
+                    "example": "YOURSENDER"
                   },
                   "receiverNumber": {
                     "type": "string",
-                    "description": "Target phone number for delivery",
-                    "example": "2345678909999"
+                    "description": "Required. Full international number, digits only (no + and no leading 0).",
+                    "example": "2348012345678"
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "numeric",
+                      "alphanumeric"
+                    ],
+                    "default": "numeric",
+                    "description": "numeric = digits; alphanumeric = capital letters and digits (never 0, O, 1, I or L).",
+                    "example": "numeric"
+                  },
+                  "numberOfDigits": {
+                    "type": "integer",
+                    "default": 6,
+                    "minimum": 6,
+                    "maximum": 10,
+                    "description": "Code length, 6 to 10 for both formats. Default 6. Out of range is refused (403).",
+                    "example": 6
                   },
                   "seconds": {
-                    "type": "number",
-                    "description": "Duration before expiry in seconds",
-                    "example": 1000
-                  },
-                  "senderId": {
-                    "type": "string",
-                    "description": "Pre-approved sender id based on the region and route",
-                    "example": "SUPERMAN"
+                    "type": "integer",
+                    "default": 300,
+                    "minimum": 60,
+                    "maximum": 86400,
+                    "description": "Expiry of the code, in seconds: 60 (1 minute) to 86400 (24 hours). Default 300 (5 minutes). Example: 600 = 10 minutes.",
+                    "example": 300
                   },
                   "sendtoEmail": {
                     "type": "boolean",
-                    "description": "If message should be sent to email or not",
-                    "example": true
+                    "default": false,
+                    "description": "Also email the code to the addresses in emails.",
+                    "example": false
+                  },
+                  "emails": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "email"
+                    },
+                    "description": "Needed when sendtoEmail is true.",
+                    "example": [
+                      "user@example.com"
+                    ]
+                  },
+                  "isBulk": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Must be false. An OTP goes to one number.",
+                    "example": false
+                  }
+                }
+              },
+              "examples": {
+                "Numeric (default)": {
+                  "value": {
+                    "senderId": "YOURSENDER",
+                    "receiverNumber": "2348012345678"
+                  }
+                },
+                "Alphanumeric, 8 characters, 10 minutes": {
+                  "value": {
+                    "senderId": "YOURSENDER",
+                    "receiverNumber": "2348012345678",
+                    "format": "alphanumeric",
+                    "numberOfDigits": 8,
+                    "seconds": 600
                   }
                 }
               }
@@ -208,8 +477,102 @@
           }
         },
         "responses": {
-          "200": {
-            "description": ""
+          "202": {
+            "description": "Code created, SMS charged and queued. data is the reference to keep on your server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "00"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Sucessfully Processed"
+                    },
+                    "requestReference": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string",
+                      "description": "The OTP reference (20 letters and digits)."
+                    }
+                  },
+                  "example": {
+                    "gatewayStatus": "00",
+                    "gatewayMessage": "Sucessfully Processed",
+                    "requestReference": "…",
+                    "data": "k3Q9vXbT2mLp7RzA0cWe"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Invalid Authorization"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refused (bad option, sender not approved, low balance, no coverage…)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "numberOfDigits must be between 6 and 10 for numeric codes"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Too many requests"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporary problem. Nothing kept or charged; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Service temporarily unavailable. Please try again"
+                }
+              }
+            }
           }
         }
       }
@@ -220,31 +583,36 @@
           "Evidence"
         ],
         "summary": "Confirm Evidence",
-        "description": "Confirm Evidence",
+        "description": "Check the code your user typed. Only 202 with data \"OK\" means correct. A code works once; 5 tries per code; only the newest code for a phone number works.",
         "operationId": "confirmEvidence",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "reference",
+                  "otp"
+                ],
                 "properties": {
-                  "otp": {
-                    "type": "string",
-                    "description": "The OTP sent to target phone number",
-                    "example": "83419379"
-                  },
                   "reference": {
                     "type": "string",
-                    "description": "The reference number returned after the message was sent",
-                    "example": "CkxhOql2g7AGzJhz3POZ"
+                    "description": "Required. The reference from Send Evidence, taken from your server's record of this user.",
+                    "example": "k3Q9vXbT2mLp7RzA0cWe"
+                  },
+                  "otp": {
+                    "type": "string",
+                    "description": "Required. What the user typed, as text (codes can start with 0). Spaces and dashes are ignored; letters may be small or capital.",
+                    "example": "048291"
                   }
                 }
               },
               "examples": {
                 "Confirm Evidence": {
                   "value": {
-                    "otp": "83419379",
-                    "reference": "CkxhOql2g7AGzJhz3POZ"
+                    "reference": "k3Q9vXbT2mLp7RzA0cWe",
+                    "otp": "048291"
                   }
                 }
               }
@@ -252,8 +620,118 @@
           }
         },
         "responses": {
-          "200": {
-            "description": ""
+          "202": {
+            "description": "Correct code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "00"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Sucessfully Processed"
+                    },
+                    "requestReference": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "OK"
+                    }
+                  },
+                  "example": {
+                    "gatewayStatus": "00",
+                    "gatewayMessage": "Sucessfully Processed",
+                    "requestReference": "…",
+                    "data": "OK"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body is not valid JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Invalid request body"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Invalid Authorization"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not verified: Evidence Do Not Match (wrong code), Too many wrong attempts. Request a new code., Evidence Expired (expired, used or unknown), or reference and otp are required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Evidence Do Not Match"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Too many requests"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporary problem; retry the same request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Service temporarily unavailable. Please try again"
+                }
+              }
+            }
           }
         }
       }
@@ -264,23 +742,168 @@
           "Insight"
         ],
         "summary": "MSQ",
-        "description": "MSQ",
+        "description": "Status of one message. Delivered = IsDelivered true. Failed = IsFailed true (see FailureReason). Both false = sent, not yet confirmed.",
         "operationId": "msq",
         "parameters": [
           {
             "name": "reference",
             "in": "path",
-            "description": "Reference of message to search status",
             "required": true,
+            "description": "The message reference (Send Message, bulk items[].reference, or Send Evidence).",
             "schema": {
               "type": "string",
-              "format": "int64"
+              "example": "blprs_mg_xxxxxxxxxxxx"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Message found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "00"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Sucessfully Processed"
+                    },
+                    "requestReference": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "Reference": {
+                          "type": "string"
+                        },
+                        "Channel": {
+                          "type": "string",
+                          "example": "SMS"
+                        },
+                        "SenderID": {
+                          "type": "string"
+                        },
+                        "IsDelivered": {
+                          "type": "boolean",
+                          "description": "true only when the network confirmed delivery."
+                        },
+                        "IsFailed": {
+                          "type": "boolean"
+                        },
+                        "FailureReason": {
+                          "type": "string",
+                          "enum": [
+                            "",
+                            "Rejected by the network",
+                            "Not sent (no route)",
+                            "Not sent (system error)"
+                          ]
+                        },
+                        "UnitCost": {
+                          "type": "number",
+                          "description": "Cost of this message (all pages), in your wallet currency."
+                        },
+                        "IsProcessing": {
+                          "type": "boolean"
+                        },
+                        "IsRetrying": {
+                          "type": "boolean"
+                        },
+                        "IsWebhookTriggered": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  },
+                  "example": {
+                    "gatewayStatus": "00",
+                    "gatewayMessage": "Sucessfully Processed",
+                    "requestReference": "…",
+                    "data": {
+                      "Reference": "blprs_mg_xxxxxxxxxxxx",
+                      "Channel": "SMS",
+                      "SenderID": "YOURSENDER",
+                      "IsDelivered": false,
+                      "IsFailed": false,
+                      "FailureReason": "",
+                      "IsProcessing": true,
+                      "IsRetrying": false,
+                      "IsWebhookTriggered": false,
+                      "UnitCost": 4.5
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Invalid Authorization"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown reference, or it belongs to another business",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Message not found"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Too many requests"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporary problem; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Message status is temporarily unavailable. Please try again"
+                }
+              }
+            }
           }
         }
       }
@@ -291,29 +914,130 @@
           "Insight"
         ],
         "summary": "History",
-        "description": "History",
+        "description": "Your messages, newest first. MessageBody is the text as you sent it.",
         "operationId": "history",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "description": "Page number. **Pages start at 0** (0 = first page).",
             "schema": {
-              "type": "string",
-              "example": "0"
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "example": 0
             }
           },
           {
             "name": "perPage",
             "in": "query",
+            "description": "Items per page, 1 to 100 (larger values are treated as 100).",
             "schema": {
-              "type": "string",
-              "example": "5"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "One page of results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "00"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Sucessfully Processed"
+                    },
+                    "requestReference": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "TotalPages": {
+                          "type": "integer"
+                        },
+                        "CurrentPage": {
+                          "type": "integer"
+                        },
+                        "TotalRecords": {
+                          "type": "integer"
+                        },
+                        "NextPage": {
+                          "type": "string"
+                        },
+                        "PreviousPage": {
+                          "type": "string"
+                        },
+                        "Items": {
+                          "type": "array",
+                          "nullable": true,
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "example": {
+                    "gatewayStatus": "00",
+                    "gatewayMessage": "Sucessfully Processed",
+                    "requestReference": "…",
+                    "data": {
+                      "TotalPages": 1,
+                      "CurrentPage": 0,
+                      "TotalRecords": 1,
+                      "NextPage": "",
+                      "PreviousPage": "",
+                      "Items": [
+                        {}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Invalid Authorization"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Too many requests"
+                }
+              }
+            }
           }
         }
       }
@@ -345,7 +1069,7 @@
                     },
                     "gatewayMessage": {
                       "type": "string",
-                      "example": "Successfully Processed"
+                      "example": "Sucessfully Processed"
                     },
                     "requestReference": {
                       "type": "string",
@@ -365,7 +1089,7 @@
                             "properties": {
                               "Balance": {
                                 "type": "number",
-                                "example": 7450.00
+                                "example": 7450.0
                               },
                               "Currency": {
                                 "type": "string",
@@ -394,29 +1118,130 @@
           "Phonebook"
         ],
         "summary": "Phonebook",
-        "description": "Phonebook",
+        "description": "Your phonebooks. Use ID as phoneBookId / phonebookId.",
         "operationId": "phonebook",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "description": "Page number. **Pages start at 0** (0 = first page).",
             "schema": {
-              "type": "string",
-              "example": "0"
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "example": 0
             }
           },
           {
             "name": "perPage",
             "in": "query",
+            "description": "Items per page, 1 to 100 (larger values are treated as 100).",
             "schema": {
-              "type": "string",
-              "example": "3"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "One page of results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "00"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Sucessfully Processed"
+                    },
+                    "requestReference": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "TotalPages": {
+                          "type": "integer"
+                        },
+                        "CurrentPage": {
+                          "type": "integer"
+                        },
+                        "TotalRecords": {
+                          "type": "integer"
+                        },
+                        "NextPage": {
+                          "type": "string"
+                        },
+                        "PreviousPage": {
+                          "type": "string"
+                        },
+                        "Items": {
+                          "type": "array",
+                          "nullable": true,
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "example": {
+                    "gatewayStatus": "00",
+                    "gatewayMessage": "Sucessfully Processed",
+                    "requestReference": "…",
+                    "data": {
+                      "TotalPages": 1,
+                      "CurrentPage": 0,
+                      "TotalRecords": 1,
+                      "NextPage": "",
+                      "PreviousPage": "",
+                      "Items": [
+                        {}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Invalid Authorization"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Too many requests"
+                }
+              }
+            }
           }
         }
       }
@@ -427,7 +1252,7 @@
           "Phonebook"
         ],
         "summary": "Create Phonebook",
-        "description": "Create Phonebook",
+        "description": "Create a phonebook. The path is spelt /craetePhonebook.",
         "operationId": "createPhonebook",
         "requestBody": {
           "content": {
@@ -438,21 +1263,134 @@
                   "description": {
                     "type": "string",
                     "description": "Description of the phone book",
-                    "example": "Nothing"
+                    "example": "Newsletter list"
                   },
                   "name": {
                     "type": "string",
                     "description": "Name of the phone book",
-                    "example": "Sample Book 1"
+                    "example": "Customers Lagos"
+                  }
+                },
+                "required": [
+                  "name",
+                  "description"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Phonebook created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "00"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Sucessfully Processed"
+                    },
+                    "requestReference": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ID": {
+                          "type": "integer"
+                        },
+                        "Name": {
+                          "type": "string"
+                        },
+                        "Description": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "example": {
+                    "gatewayStatus": "00",
+                    "gatewayMessage": "Sucessfully Processed",
+                    "requestReference": "…",
+                    "data": {
+                      "ID": 12,
+                      "Name": "Customers Lagos",
+                      "Description": "Newsletter list"
+                    }
                   }
                 }
               }
             }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Invalid Authorization"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Name and Description are Required"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Too many requests"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Not saved; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Phonebook could not be saved. Please try again"
+                }
+              }
+            }
           }
         }
       }
@@ -463,25 +1401,39 @@
           "Phonebook"
         ],
         "summary": "Create Contacts",
-        "description": "Create Contacts",
+        "description": "Add 1 to 1,000 contacts. Each names its phonebook. All are checked first; if one is wrong nothing is saved.",
         "operationId": "createContacts",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "array",
+                "minItems": 1,
+                "maxItems": 1000,
                 "items": {
                   "type": "object",
+                  "required": [
+                    "name",
+                    "phoneNumber",
+                    "phonebookId"
+                  ],
                   "properties": {
                     "name": {
                       "type": "string",
-                      "description": "",
-                      "example": "Simpu"
+                      "maxLength": 100,
+                      "description": "Required, up to 100 characters.",
+                      "example": "Ada Obi"
                     },
                     "phoneNumber": {
                       "type": "string",
-                      "description": "",
-                      "example": "434576565446"
+                      "description": "Required. International number with country code, 7–15 digits. Spaces, dashes, brackets and a leading + are removed. Local numbers (0…) are refused.",
+                      "example": "2348012345678"
+                    },
+                    "phonebookId": {
+                      "type": "integer",
+                      "description": "Required. One of your phonebook IDs.",
+                      "example": 12
                     }
                   }
                 }
@@ -490,12 +1442,14 @@
                 "Create Contacts": {
                   "value": [
                     {
-                      "name": "Simpu",
-                      "phoneNumber": "434576565446"
+                      "name": "Ada Obi",
+                      "phoneNumber": "2348012345678",
+                      "phonebookId": 12
                     },
                     {
-                      "name": "Dalu",
-                      "phoneNumber": "435425324"
+                      "name": "Tunde Ade",
+                      "phoneNumber": "+234 801 234 5679",
+                      "phonebookId": 12
                     }
                   ]
                 }
@@ -504,8 +1458,132 @@
           }
         },
         "responses": {
-          "200": {
-            "description": ""
+          "202": {
+            "description": "Saved. Skipped = repeats not saved again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "00"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Sucessfully Processed"
+                    },
+                    "requestReference": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "Total": {
+                          "type": "integer"
+                        },
+                        "Skipped": {
+                          "type": "integer"
+                        },
+                        "PhoneBookID": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "example": {
+                    "gatewayStatus": "00",
+                    "gatewayMessage": "Sucessfully Processed",
+                    "requestReference": "…",
+                    "data": {
+                      "Total": 2,
+                      "Skipped": 0,
+                      "PhoneBookID": 12
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body is not a list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Body must be a list of contacts: name, phoneNumber, phonebookId"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Invalid Authorization"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A contact is wrong (nothing saved)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Contact 2: phone number must be 7 to 15 digits with the country code, e.g. 2348012345678"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Too many requests"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Not saved; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Contacts could not be saved. Please try again"
+                }
+              }
+            }
           }
         }
       }
@@ -516,29 +1594,130 @@
           "Templates"
         ],
         "summary": "Templates",
-        "description": "Templates",
+        "description": "Your templates. Use TemplateID in Send Message; only IsApproved true can be used.",
         "operationId": "templates",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "description": "Page number. **Pages start at 0** (0 = first page).",
             "schema": {
-              "type": "string",
-              "example": "0"
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "example": 0
             }
           },
           {
             "name": "perPage",
             "in": "query",
+            "description": "Items per page, 1 to 100 (larger values are treated as 100).",
             "schema": {
-              "type": "string",
-              "example": "5"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "One page of results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "00"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Sucessfully Processed"
+                    },
+                    "requestReference": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "TotalPages": {
+                          "type": "integer"
+                        },
+                        "CurrentPage": {
+                          "type": "integer"
+                        },
+                        "TotalRecords": {
+                          "type": "integer"
+                        },
+                        "NextPage": {
+                          "type": "string"
+                        },
+                        "PreviousPage": {
+                          "type": "string"
+                        },
+                        "Items": {
+                          "type": "array",
+                          "nullable": true,
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "example": {
+                    "gatewayStatus": "00",
+                    "gatewayMessage": "Sucessfully Processed",
+                    "requestReference": "…",
+                    "data": {
+                      "TotalPages": 1,
+                      "CurrentPage": 0,
+                      "TotalRecords": 1,
+                      "NextPage": "",
+                      "PreviousPage": "",
+                      "Items": [
+                        {}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Invalid Authorization"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Too many requests"
+                }
+              }
+            }
           }
         }
       }
@@ -549,7 +1728,7 @@
           "Templates"
         ],
         "summary": "Create Templates",
-        "description": "Create Templates",
+        "description": "Create a message template. It is saved as awaiting approval and cannot be used until approved.",
         "operationId": "createTemplates",
         "requestBody": {
           "content": {
@@ -559,12 +1738,12 @@
                 "properties": {
                   "body": {
                     "type": "string",
-                    "description": "The standard body with possible interpolated fields",
-                    "example": "My name is {{1}} and i am from {{2}}"
+                    "description": "Required. The message text with numbered placeholders {{1}}, {{2}}... numbered from 1 with no gaps, up to {{20}}. A number may repeat.",
+                    "example": "Hi {{1}}, your order {{2}} is ready for pickup."
                   },
                   "indexes": {
                     "type": "array",
-                    "description": "The integers in a format of a string in **{{1}}** from body",
+                    "description": "Optional. The placeholder numbers are read from body; this field is accepted but not needed.",
                     "items": {
                       "type": "string",
                       "description": "",
@@ -577,17 +1756,17 @@
                   },
                   "name": {
                     "type": "string",
-                    "description": "Template name",
+                    "description": "Required. Template name",
                     "example": "Welcome Message"
                   },
                   "slug": {
                     "type": "string",
-                    "description": "Template slug",
+                    "description": "Required. Template slug",
                     "example": "WLG"
                   },
                   "useCase": {
                     "type": "string",
-                    "description": "Template Use cases seprated by comma",
+                    "description": "Required. Template use cases, separated by commas",
                     "example": "business"
                   }
                 }
@@ -596,8 +1775,105 @@
           }
         },
         "responses": {
-          "200": {
-            "description": ""
+          "201": {
+            "description": "Created, awaiting approval",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "00"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Sucessfully Processed"
+                    },
+                    "requestReference": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "example": {
+                    "gatewayStatus": "00",
+                    "gatewayMessage": "Sucessfully Processed",
+                    "requestReference": "…",
+                    "data": {
+                      "TemplateID": "BLR_TID_IbZprJAfeSwsBdMJBfkv",
+                      "TemplateName": "Welcome Message",
+                      "IsApproved": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Placeholder problem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Placeholders must be numbered from {{1}} with no gaps: {{2}} is missing"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Invalid Authorization"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Name, Slug, Body and UseCase are Required"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "gatewayStatus": "88",
+                  "gatewayMessage": "Unsucessfull",
+                  "requestReference": "…",
+                  "data": "Too many requests"
+                }
+              }
+            }
           }
         }
       }
@@ -2036,10 +3312,6 @@
                           "maxAmount": {
                             "type": "number",
                             "description": "Maximum purchase amount"
-                          },
-                          "percentage": {
-                            "type": "number",
-                            "description": "Customer commission rate, when available"
                           }
                         }
                       }
@@ -2115,10 +3387,6 @@
                           },
                           "amount": {
                             "type": "number"
-                          },
-                          "percentage": {
-                            "type": "number",
-                            "description": "Customer commission rate, when available"
                           }
                         }
                       }

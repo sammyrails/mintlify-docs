@@ -1,15 +1,55 @@
 ---
 title: "Create Templates"
-description: "Create a dynamic message template"
+description: "Create a reusable message template with placeholders"
 openapi: "POST /createTemplates"
 ---
 
-Variables can be used on all templates built with Content Template Builder. There are a few differing rules for variables sent in a user and business initiated sessions\.
+A template is a message with numbered placeholders that you fill in each time you send it, for example:
 
-#### Some Template Rules
+```text
+Hi {{1}}, your order {{2}} is ready for pickup.
+```
 
-Content variables need to be in sequential order. They can be is non-sequential order within a template, but variable definitions should not skip over integers.
+New templates are **awaiting approval** until the Bleeprs team reviews them. You will get an email when the template is approved. Until then it cannot be used to send messages.
 
-Not Allowed: `body: Hi {{1}}, Your flight will depart from gate {{3}}. Please reply Stop to unsubscribe.`
+#### Placeholder rules
 
-Allowed: `body: Hi {{1}}, Your flight will depart from gate {{2}}. Please reply Stop to unsubscribe.`
+- Write placeholders as `{{1}}`, `{{2}}`, `{{3}}` and so on, with two braces on each side and no spaces.
+- Number them from `{{1}}` with no gaps. `{{1}}` and `{{3}}` without `{{2}}` is refused.
+- A number can be used more than once: `Hi {{1}} ... see you soon, {{1}}` uses the first value twice.
+- A template can use up to `{{20}}`.
+- A template with no placeholders is allowed.
+- `{1}`, `{{{1}}}`, `{{ 1 }}` and `{{01}}` are refused, so a typo never reaches your customer as stray braces.
+
+Allowed: `Hi {{1}}, your flight departs from gate {{2}}.`
+
+Not allowed: `Hi {{1}}, your flight departs from gate {{3}}.` (`{{2}}` is missing)
+
+The `indexes` field is optional. The placeholders are read from `body`.
+
+#### Sending with a template
+
+Once approved, send it with [Send Message](/api-reference/endpoint/sendmessage) by setting `templateInUse` to `true` and passing the template ID (from [Get Templates](/api-reference/endpoint/gettemplate)) and one value per placeholder number, in order:
+
+```json
+{
+  "senderId": "YOUR_SENDER",
+  "receiverNumber": "2348012345678",
+  "messageBody": "Order update",
+  "templateInUse": true,
+  "template": {
+    "templateId": "BLR_TID_IbZprJAfeSwsBdMJBfkv",
+    "indexes": ["Ada", "A-1742"]
+  }
+}
+```
+
+The message sent is: `Hi Ada, your order A-1742 is ready for pickup.`
+
+- `indexes` must have at least as many values as the highest placeholder number. Extra values are ignored.
+- Values may be text or numbers. Empty values are refused.
+- A template without placeholders needs no `indexes`.
+
+#### Editing a template
+
+Templates are edited in the dashboard. Changing a template's text sends it back for approval, and it cannot be used until it is approved again.

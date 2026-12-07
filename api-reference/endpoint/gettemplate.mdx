@@ -1,5 +1,14 @@
 ---
 title: "Get Templates"
-description: "Get all template in an account"
+description: "List your message templates"
 openapi: "GET /getTemplates"
 ---
+
+Pages start at **0**; `perPage` is 1–100 (default 20). See [Pages](/introduction#pages-lists).
+
+```bash
+curl "https://api.bleeprs.com/api/getTemplates?page=0&perPage=20" \
+  -H "Authorization: Bearer $BLEEPRS_KEY"
+```
+
+Each item in `data.Items` includes `TemplateID` (pass it as `template.templateId` in Send Message), `TemplateName`, `TemplateSlug`, `TemplateBody`, `UseCase` and `IsApproved`. Only templates with `IsApproved: true` can be used. `IsApproved: false` means awaiting approval (new or edited).

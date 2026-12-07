@@ -1,5 +1,14 @@
 ---
 title: "Get Phonebook"
-description: "Get all phonebooks in an account"
+description: "List your phonebooks"
 openapi: "GET /getPhonebook"
 ---
+
+Pages start at **0**; `perPage` is 1–100 (default 20). See [Pages](/introduction#pages-lists).
+
+```bash
+curl "https://api.bleeprs.com/api/getPhonebook?page=0&perPage=20" \
+  -H "Authorization: Bearer $BLEEPRS_KEY"
+```
+
+Each item in `data.Items` includes `ID` (use it as `phoneBookId` in Send Message and `phonebookId` in Create Contacts), `Name`, `Description`, `CreatedAt` and `UpdatedAt`.

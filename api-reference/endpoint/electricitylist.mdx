@@ -38,10 +38,6 @@ The `data` field is an array of provider entries. Each entry contains the fields
   Maximum supported electricity purchase amount, in Naira.
 </ResponseField>
 
-<ResponseField name="percentage" type="number">
-  Customer commission rate for the provider, when available.
-</ResponseField>
-
 ## Example Response
 
 ```json
@@ -56,8 +52,7 @@ The `data` field is an array of provider entries. Each entry contains the fields
       "productCode": "IKEJA_ELECTRIC",
       "description": "Ikeja Electric prepaid and postpaid tokens",
       "minAmount": 1000,
-      "maxAmount": 200000,
-      "percentage": 1.5
+      "maxAmount": 200000
     }
   ]
 }

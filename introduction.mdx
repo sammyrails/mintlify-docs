@@ -7,53 +7,106 @@ iconType: "solid"
 
 ### Base URL
 
-The Bleeprs API is built on REST principles. We enforce HTTPS for every request to improve data security, initegrity and privacy. The API does not support HTTP requests.
+The Bleeprs API is built on REST principles. We enforce HTTPS for every request to protect the security, integrity and privacy of your data. Plain HTTP requests are not supported.
 
-All request should be sent to the following base URL:
+All requests go to this base URL (note the `/api` at the end):
 
 ```
-https://api.bleeprs.com
+https://api.bleeprs.com/api
 ```
+
+For example, Send Message is `POST https://api.bleeprs.com/api/sendMessage`.
+
+Send request bodies as JSON with the header `Content-Type: application/json`.
 
 ### Authentication
 
-To authenticate your requests, you must add an Authorization header with the contents of the header being Bearer {token} where {token} is your API key.
+To authenticate your requests, you must add an `Authorization` header to every request. Its value is `Bearer {token}`, where `{token}` is your API key. This is how Bleeprs knows the request comes from your business, which wallet to charge and which senders, templates and phonebooks you may use. A request without a valid key is refused with `401`.
 
 ```
 Authorization: Bearer {token}
 ```
 
+See [Authentication](/authentication) for how to create and rotate keys. Keep your key on your server only; never put it in a mobile app or web page.
+
+### Response format
+
+Every answer, success or failure, has the same four fields:
+
+```json
+{
+  "gatewayStatus": "00",
+  "gatewayMessage": "Sucessfully Processed",
+  "requestReference": "…",
+  "data": "blprs_mg_…"
+}
+```
+
+| Field              | Meaning                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `gatewayStatus`    | `"00"` when the request succeeded (HTTP 200, 201 or 202). `"88"` for every failure.            |
+| `gatewayMessage`   | `"Sucessfully Processed"` on success, `"Unsucessfull"` on failure. Match on `gatewayStatus`, not on this text. |
+| `requestReference` | Our reference for this request. Quote it when you contact support.                            |
+| `data`             | The result. On a failure it is a plain-English reason you can log or show to your team.       |
+
+<Note>
+  Always check the HTTP status code or `gatewayStatus` first. Do not compare the
+  wording of `data` on failures: we may improve the wording over time.
+</Note>
+
 ### Response codes
 
-Bleeprs uses standard HTTP codes to indicate the success or failure of requests.
+Bleeprs uses standard HTTP codes to show whether a request succeeded. In general, `2XX` codes mean success, `4XX` codes mean something in the request must change, and `5XX` codes mean a temporary problem on our side.
 
-In general, `2XX` HTTP codes mean your request was successful, `4XX` codes are for user-related failures, and `5XX` codes are for internal server issues.
+| Status | Meaning                                                                                       |
+| ------ | --------------------------------------------------------------------------------------------- |
+| `200`  | Success (reads).                                                                              |
+| `201`  | Created (for example a new template).                                                         |
+| `202`  | Accepted (a message was charged and queued, an OTP was confirmed, contacts were saved).       |
+| `400`  | The body is not valid JSON or has the wrong shape.                                            |
+| `401`  | The API key is missing, wrong, revoked, or the account or IP address is not permitted.        |
+| `403`  | The request was understood but refused (for example sender not approved, low balance, wrong OTP). `data` says why. |
+| `404`  | Not found (for example a message reference that is not yours).                                |
+| `410`  | The endpoint no longer does anything (`PUT /updateTemplates`).                               |
+| `422`  | The message could not be processed. Nothing was charged.                                      |
+| `429`  | Rate limit reached. Wait and retry.                                                           |
+| `503`  | A temporary problem on our side. Retry after a short wait. Where the text says "Nothing was charged", nothing was. |
 
-### Response Codes
+### Pages (lists)
 
-| Status | Description                            |
-| ------ | -------------------------------------- |
-| `200`  | Succesful Request                      |
-| `400`  | Check is the parameters were correct   |
-| `401`  | The API key is missing or incorrect    |
-| `403`  | A process was rejected                 |
-| `404`  | A resource was not found               |
-| `429`  | The rate limit was exceeded            |
-| `5XX`  | Internal server error, contact support |
+List endpoints (Get Senders, Message History, Get Phonebook, Get Templates) are paged:
+
+| Query     | Default | Rules                                         |
+| --------- | ------- | --------------------------------------------- |
+| `page`    | `0`     | **Pages start at 0.** `page=0` is the first page. |
+| `perPage` | `20`    | 1 to 100. Larger values are treated as 100.  |
+
+The list is inside `data`:
+
+```json
+{
+  "TotalPages": 3,
+  "CurrentPage": 0,
+  "TotalRecords": 45,
+  "NextPage": "…?page=1&perPage=20",
+  "PreviousPage": "",
+  "Items": [ … ]
+}
+```
+
+Stop when `NextPage` is empty (or when `CurrentPage + 1 >= TotalPages`). A page past the end returns no items: treat `Items` that is empty **or `null`** as "no more".
 
 ### Rate limits
 
-The maximum number of API requests that users can send is **20 per second**. The headers below will be sent with every response in accordance with the IETF standard:
+Each business may make **60 requests per 3 seconds** across all its API keys. Every response carries:
 
-| Header name             | Description                                         |
-| ----------------------- | --------------------------------------------------- |
-| `X-RateLimit-Limit`     | Maximum number of requests allowed within a window. |
-| `X-RateLimit-Remaining` | How many requests you have left within the window.  |
+| Header                  | Description                                          |
+| ----------------------- | ---------------------------------------------------- |
+| `X-RateLimit-Limit`     | Requests allowed in the window (60).                 |
+| `X-RateLimit-Remaining` | Requests left in the current window.                 |
 
-When the limit is reached, you will receive a `429` HTTP error code.
-
-To prevent this, we recommend reducing the rate at which you send requests. This can be done by introducing a queue mechanism or reducing the number of concurrent requests per second. If you have specific requirements, **contact support** to request a rate increase.
+Past the limit you get `429` with `data: "Too many requests"`. Wait a few seconds and retry, ideally with a queue in your system. To message many people at once, use one bulk send to a phonebook instead of many single sends. If you need a higher limit, **contact support**.
 
 ### Compliance
 
-Before sending any messages with Bleeprs, please ensure that you have read and understood our Messaging Policy and our Compliance overview. We reserve the right to suspend your account or block your messaging services if any misuse is reported.
+Before sending any messages with Bleeprs, please make sure you have read and understood our Messaging Policy and our Compliance overview. We may suspend an account or block its messaging if misuse is reported.

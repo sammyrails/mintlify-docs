@@ -1,87 +1,59 @@
 ---
 title: "Webhooks"
-description: "Guide on Bleeprs webhook event communications"
+description: "Get told when Bleeprs hands your message to the network"
 icon: "webhook"
 iconType: "solid"
 ---
 
-In addition to email notification of transactions, webhook is a fast and cost-effective way to manage system-to-system communications. Below are the supported events that trigger a webhook on Bleeprs.
+If your business has a webhook URL, Bleeprs sends a `POST` to it for **each SMS** (single, bulk and OTP) once we have handed the message to the network and the network has answered.
 
-### Authentication
+### Configure your webhook
 
-When you create a webhook URL on your dashboard, the system will generate a unique secret token. This token will be sent as a `X-Webhook-Token` header with each request. You should verify the token to ensure that the request is coming from Bleeprs.
+To set or change your webhook URL, **contact support** with the HTTPS URL you want to use. You can see the URL currently saved for your business under **Profile / Settings** in the dashboard.
 
-### Events
-
-<Tabs>
-  <Tab title="Processing">
-    📣 `event.processing` Is the first event you recieve for any message sent.
+### What we send
 
 ```json
 {
-  "event": "event.processing",
-  "data": {
-    "id": 23,
-    "messageReference": "BLPRS_MG_****",
-    "completed": false,
-    "amount": "0.5",
-    "currency": "USD"
+  "StatusCode": 200,
+  "Data": {
+    "Reference": "blprs_mg_xxxxxxxxxxxx",
+    "PhoneNumbers": "2348012345678",
+    "SenderID": "YOURSENDER",
+    "Category": "standard",
+    "Coverage": "…",
+    "Company": "Your Business Ltd",
+    "TemplatedID": 0,
+    "IsWhatsapp": false,
+    "SendtoEmail": false,
+    "Emails": null,
+    "Subject": "",
+    "IsDelivered": true,
+    "IsFailed": false,
+    "Body": "Your order A-1742 has shipped."
   }
 }
 ```
 
-  </Tab>
-  <Tab title="Delivered">
-    📣 `event.delivered` Is the next event if the message was delivered
-```json
-{
-  "event": "event.delivered",
-  "data": {
-    "id": 23,
-    "messageReference": "BLPRS_MG_****",
-    "completed": true,
-    "amount": "0.5",
-    "currency": "USD"
-  }
-}
-```
-  </Tab>
-  <Tab title="Failed">
-    📵 `event.failed` Is the next event if the message was delivery failed.
-    Retry usually happens twice before the message is considered failed
-    completely
- ```json
-{
-  "event": "event.failed",
-  "data": {
-    "id": 23,
-    "messageReference": "BLPRS_MG_****",
-    "completed": false,
-    "amount": "0.5",
-    "currency": "USD"
-  }
-}
-```
-  </Tab>
-</Tabs>
+| Field              | Meaning                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `StatusCode`       | The network's HTTP answer when we handed the message over.                                  |
+| `Data.Reference`   | The message reference (same as Send Message / bulk `items[].reference` / Send Evidence).     |
+| `Data.IsDelivered` | **`true` means the network accepted the message**, not that it reached the phone yet.       |
+| `Data.IsFailed`    | `true` means the network refused it.                                                         |
+| `Data.Body`        | The text that was sent.                                                                      |
 
-### Configure Webhook
+Both `IsDelivered` and `IsFailed` can be `false` when the network's answer was unclear. For the final result (delivered to the phone, or failed with a reason) call [Message Status](/api-reference/endpoint/msq) with the reference.
 
-To get webhook events and actions notifications, you are required to provide a webhook URL which these notifications will be sent. Follow the steps below to setup a webhook on your Pooler account:
+<Warning>
+  For OTP messages, `Data.Body` contains the **code**. Do not log webhook bodies
+  in plain text, and never forward them to your users.
+</Warning>
 
-Go to **profile/setting** and update the Webhook hook url
+### Handling it safely
 
-<Frame>
-  <img src="/images/webhook.png" />
-</Frame>
-
-Enter your webhook URL and click on the Submit button.
-
-<Info>
-  Webhooks are very important for notifying you about the status of your
-  delivery
-</Info>
-
-### Retry policy
-
-If our attempt to deliver the POST request to your webhook URL fails with an HTTP response that is not `2XX`, we will retry the request up to **6 times** with a **60 second** delay between each attempt. With each subsequent failure, the wait time will double. If after all attempts the webhook is still not acknowledged, no further attempts will be made.
+- Answer with any `2XX` quickly (within a few seconds). Do slow work after answering.
+- **We send each webhook once.** If your server is down, it is not sent again: use [Message History](/api-reference/endpoint/messagehistory) or Message Status to catch up.
+- Treat the webhook as a hint. Before you act on it (for example marking an order as notified), check the `Reference` is one of yours and confirm with Message Status.
+- Messages that fail before they reach the network (for example a system error) do not trigger a webhook; Message Status shows them as failed.
+- Use an HTTPS URL that only Bleeprs knows (for example with a long random part in the path).

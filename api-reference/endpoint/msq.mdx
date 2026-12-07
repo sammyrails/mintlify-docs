@@ -1,5 +1,64 @@
 ---
 title: "Message Status"
-description: "Get message status query"
+description: "Check what happened to one message"
 openapi: "GET /MSQ/{reference}"
 ---
+
+Pass the reference you got from Send Message, a bulk `items[].reference`, or Send Evidence.
+
+```bash
+curl https://api.bleeprs.com/api/MSQ/blprs_mg_xxxxxxxxxxxx \
+  -H "Authorization: Bearer $BLEEPRS_KEY"
+```
+
+```json
+{
+  "gatewayStatus": "00",
+  "gatewayMessage": "Sucessfully Processed",
+  "requestReference": "…",
+  "data": {
+    "Reference": "blprs_mg_xxxxxxxxxxxx",
+    "Channel": "SMS",
+    "SenderID": "YOURSENDER",
+    "IsDelivered": false,
+    "IsFailed": false,
+    "FailureReason": "",
+    "IsProcessing": true,
+    "IsRetrying": false,
+    "IsWebhookTriggered": false,
+    "UnitCost": 4.5
+  }
+}
+```
+
+### Reading the status
+
+| `IsDelivered` | `IsFailed` | Meaning                                                                                           |
+| ------------- | ---------- | ------------------------------------------------------------------------------------------------- |
+| `true`        | `false`    | **Delivered.** The network confirmed it reached the phone.                                        |
+| `false`       | `true`     | **Failed.** See `FailureReason`.                                                                  |
+| `false`       | `false`    | **Sent, not yet confirmed.** The network has it; delivery confirmation can take from seconds to a few hours, and some networks never send one. |
+
+`FailureReason` is one of:
+
+| `FailureReason`             | Meaning                                                    |
+| --------------------------- | ---------------------------------------------------------- |
+| `Rejected by the network`   | The mobile network refused the message.              |
+| `Not sent (no route)`       | No route was available for this number.                   |
+| `Not sent (system error)`   | It could not be handed to the network. Contact support with the reference. |
+
+Other fields:
+
+| Field                | Meaning                                                            |
+| -------------------- | ------------------------------------------------------------------ |
+| `UnitCost`           | What this message cost, in your wallet currency (all its pages).   |
+| `IsProcessing`, `IsRetrying`, `IsWebhookTriggered` | Internal progress flags. Use `IsDelivered` / `IsFailed` instead. |
+
+### Not found
+
+`404 Message not found` when the reference does not exist **or belongs to another business**.
+
+<Tip>
+  Do not poll every second. Check a few times (for example after 1, 5 and 30
+  minutes), or use your [webhook](/webhook).
+</Tip>

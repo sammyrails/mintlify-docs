@@ -1,5 +1,49 @@
 ---
 title: "Message History"
-description: "Get message History"
+description: "List your messages, newest first"
 openapi: "GET /messageHistory"
 ---
+
+Returns your business's messages, **newest first**, one page at a time. Pages start at **0** (`page=0` is the first page); `perPage` is 1–100 (default 20). See [Pages](/introduction#pages-lists).
+
+```bash
+curl "https://api.bleeprs.com/api/messageHistory?page=0&perPage=20" \
+  -H "Authorization: Bearer $BLEEPRS_KEY"
+```
+
+```json
+{
+  "gatewayStatus": "00",
+  "gatewayMessage": "Sucessfully Processed",
+  "requestReference": "…",
+  "data": {
+    "TotalPages": 4,
+    "CurrentPage": 0,
+    "TotalRecords": 71,
+    "NextPage": "…?page=1&perPage=20",
+    "PreviousPage": "",
+    "Items": [
+      {
+        "ID": 9012,
+        "Reference": "blprs_mg_xxxxxxxxxxxx",
+        "Channel": "SMS",
+        "SenderID": "YOURSENDER",
+        "TargetNumber": "2348012345678",
+        "MessageBody": "Pay ₦5,000 today",
+        "UnitCost": 4.5,
+        "Currency": "NGN",
+        "IsSmS": true,
+        "IsEvidence": false,
+        "IsDelivered": true
+      }
+    ]
+  }
+}
+```
+
+(Each item has more fields; the ones above are the useful ones.)
+
+- `MessageBody` is the text **as you sent it** (for example with `₦`, even though the SMS carried `NGN`).
+- For OTP messages (`IsEvidence: true`) the text is stored encrypted, so `MessageBody` is not readable. That is on purpose.
+- `IsDelivered` is set only when the network confirms delivery. For full status (failed or not) use [Message Status](/api-reference/endpoint/msq) with the `Reference`.
+- When there are no messages on a page, `Items` may be `null`.

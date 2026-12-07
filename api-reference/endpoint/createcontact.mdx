@@ -1,5 +1,54 @@
 ---
 title: "Create Contacts"
-description: "Create a contact inside a Phonebook"
+description: "Add contacts to one or more of your phonebooks"
 openapi: "POST /createContact"
 ---
+
+The body is a **list** of contacts. Each contact names its phonebook (`phonebookId` from [Get Phonebook](/api-reference/endpoint/getphonebook) or [Create Phonebook](/api-reference/endpoint/createphonebook)).
+
+```bash
+curl -X POST https://api.bleeprs.com/api/createContact \
+  -H "Authorization: Bearer $BLEEPRS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '[
+    { "name": "Ada Obi",   "phoneNumber": "2348012345678", "phonebookId": 12 },
+    { "name": "Tunde Ade", "phoneNumber": "+234 801 234 5679", "phonebookId": 12 }
+  ]'
+```
+
+Success (`202`):
+
+```json
+{
+  "gatewayStatus": "00",
+  "gatewayMessage": "Sucessfully Processed",
+  "requestReference": "…",
+  "data": { "Total": 2, "Skipped": 0, "PhoneBookID": 12 }
+}
+```
+
+- `Total`: contacts saved. `Skipped`: numbers already in that phonebook or repeated in your list (not saved again).
+
+### Rules
+
+| Rule                | Details                                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| Size                | 1 to 1,000 contacts per request.                                                              |
+| `name`              | Required, up to 100 characters.                                                               |
+| `phoneNumber`       | Full international number with the **country code**, 7–15 digits. Spaces, dashes, brackets and a leading `+` are removed for you. |
+| Country             | The number must start with the country code of a country your business can send to.           |
+| Local numbers       | `08012345678` is **refused**: we never guess the country. Write `2348012345678`.               |
+| `phonebookId`       | Required, and must be one of **your** phonebooks.                                             |
+| All or nothing      | Every contact is checked first. If one is wrong, **nothing** is saved and the answer names it (`Contact 2: …`). |
+
+### Errors
+
+| Status | `data` (example)                                                                                              |
+| ------ | ------------------------------------------------------------------------------------------------------------- |
+| `400`  | `Body must be a list of contacts: name, phoneNumber, phonebookId`                                             |
+| `403`  | `Add at least one contact` / `At most 1000 contacts can be added at once`                                     |
+| `403`  | `Contact 2: phonebookId is required` / `Contact 2: name is required`                                          |
+| `403`  | `Contact 2: phone number must be 7 to 15 digits with the country code, e.g. 2348012345678`                    |
+| `403`  | `Contact 2: number must start with the country code of a country your business can send to, e.g. 2348012345678` |
+| `403`  | `Phonebook 99 does not exist for this organisation`                                                           |
+| `503`  | `Contacts could not be saved. Please try again` (nothing was saved; safe to retry)                            |
