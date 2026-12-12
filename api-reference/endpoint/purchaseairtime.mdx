@@ -6,6 +6,10 @@ description: "Purchase airtime for a phone number"
 
 ## Overview
 
+<Warning>
+The request panel on this page calls the **live** API with your real API key. There is no test mode: sending it makes a real purchase and spends money from your vending wallet.
+</Warning>
+
 Purchase airtime for any Nigerian phone number on supported networks. The airtime will be credited instantly to the recipient's phone.
 
 ## Request Body
@@ -83,4 +87,4 @@ Send an array with one or more airtime purchases.
 - Maximum purchase amounts are returned by the airtime catalog
 - Phone numbers are accepted as `080...`, `23480...`, or `80...` and normalized to the 11-digit local format; non-Nigerian mobile numbers are rejected before any charge
 - Transaction processing may take a few seconds
-- Store the `requestReference` returned by the API for reconciliation and support
+- Store each item's reference from `data.references`: it is the one to requery with. Keep `requestReference` for support questions about the whole request

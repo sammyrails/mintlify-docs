@@ -6,6 +6,10 @@ description: "Purchase data bundle for a phone number"
 
 ## Overview
 
+<Warning>
+The request panel on this page calls the **live** API with your real API key. There is no test mode: sending it makes a real purchase and spends money from your vending wallet.
+</Warning>
+
 Purchase a data bundle for any Nigerian phone number using a specific product code. The data will be credited instantly to the recipient's phone.
 
 ## Request Body
@@ -73,4 +77,4 @@ Send an array with one or more data purchases.
 - Product codes and voucher codes are case-sensitive
 - Transaction processing may take a few seconds
 - Ensure the phone number is on the correct network for the data plan
-- Store the `requestReference` returned by the API for reconciliation and support
+- Store each item's reference from `data.references`: it is the one to requery with. Keep `requestReference` for support questions about the whole request

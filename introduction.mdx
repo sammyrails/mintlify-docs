@@ -44,7 +44,7 @@ Every answer, success or failure, has the same four fields:
 
 | Field              | Meaning                                                                                       |
 | ------------------ | --------------------------------------------------------------------------------------------- |
-| `gatewayStatus`    | `"00"` when the request succeeded (HTTP 200, 201 or 202). `"88"` for every failure.            |
+| `gatewayStatus`    | `"00"` when the request succeeded (HTTP 200, 201 or 202). `"88"` for a failure. Vending has one more code, `"01"`: see [Reading gatewayStatus](/vending#reading-gatewaystatus). |
 | `gatewayMessage`   | `"Sucessfully Processed"` on success, `"Unsucessfull"` on failure. Match on `gatewayStatus`, not on this text. |
 | `requestReference` | Our reference for this request. Quote it when you contact support.                            |
 | `data`             | The result. On a failure it is a plain-English reason you can log or show to your team.       |

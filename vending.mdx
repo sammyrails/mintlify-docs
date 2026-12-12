@@ -24,6 +24,7 @@ The Vending API lets you sell airtime, data bundles, electricity tokens, and cab
   <Card title="Electricity Vending" icon="bolt">
     - Purchase electricity tokens for all DisCos
     - Pre-validate meter details before purchase
+    {/* EKO-HIDDEN go-live: replace the line above with "Get an exact quote (VAT, discount, amount to pay) before paying" as a list line */}
     - Receive 20-digit recharge tokens instantly
   </Card>
   <Card title="Cable TV Vending" icon="tv">
@@ -37,25 +38,51 @@ The Vending API lets you sell airtime, data bundles, electricity tokens, and cab
 
 Vending products are served from the active Bleeprs catalog. Always fetch the latest catalog before presenting product options to customers, because available plans, prices, and limits can change.
 
-If a purchase cannot be completed immediately, the API may return a pending response with a `requestReference`. Store this reference and call the Requery Transaction endpoint to confirm the final status before retrying or refunding the customer.
+If a purchase cannot be completed immediately, the API may return a pending response. Store the purchase's reference (see [Which reference to keep](#which-reference-to-keep)) and call the Requery Transaction endpoint to confirm the final status before retrying or refunding the customer.
 
 ## Transaction Lifecycle
 
 Every vending purchase moves through the same three phases:
 
-1. **Submit.** The purchase endpoint validates the request and debits your vending wallet. A `requestReference` is returned regardless of the final outcome — store it for every purchase.
+1. **Submit.** The purchase endpoint validates the request and debits your vending wallet. A reference is returned regardless of the final outcome — store it for every purchase (see [Which reference to keep](#which-reference-to-keep)).
 2. **Process.** Airtime and data batches are queued and completed within a few seconds. Electricity and cable TV return a `200` with token or bouquet details once the provider confirms the purchase, or a `202` with `gatewayStatus: "01"` if the provider is still processing.
-3. **Reconcile.** If the response was pending, wait at least **2 minutes** after the original purchase and call [Requery Transaction](/api-reference/endpoint/requeryvendingtransaction) with the `requestReference`. If a purchase ultimately fails, the debited amount is refunded to your wallet automatically.
+3. **Reconcile.** If the response was pending, wait at least **2 minutes** after the original purchase and call [Requery Transaction](/api-reference/endpoint/requeryvendingtransaction) with that reference. If a purchase ultimately fails, the debited amount is refunded to your wallet automatically.
 
 Do not resubmit a purchase while it is still `PENDING` — use requery instead.
 
+### Which reference to keep
+
+| Purchase | Reference to store and requery with |
+|---|---|
+| Airtime, data | Each item's value in `data.references` (one per item, same order as your request). **Not** `requestReference`: that one names the whole request, and requery answers `404` for it. |
+| Electricity, cable TV | `requestReference` |
+
 ## Batch Purchases
 
-`POST /purchaseAirtime` and `POST /purchaseData` both accept an **array** of items so you can submit multiple purchases in one request. The response includes a `references` array with one reference per item, in the same order as the request.
+`POST /purchaseAirtime` and `POST /purchaseData` both accept an **array** of items so you can submit multiple purchases in one request. The response includes a `references` array with one reference per item, in the same order as the request. Use these references to requery each item.
+
+{/* EKO-HIDDEN (go-live: remove these comment marks to show this section)
+
+## Electricity: quote, then pay
+
+Buying electricity takes two calls:
+
+1. **Get a quote:** [`POST /quoteElectricity`](/api-reference/endpoint/quoteelectricity) with `meter`, `disco`, `vendType` and `amount`. The quote checks the meter (customer name and address) and returns the exact `amountToPay` that will leave your wallet. It is held for **5 minutes** and can be used **once**.
+2. **Pay:** [`POST /purchaseElectricity`](/api-reference/endpoint/purchaseelectricity) with only `{ "quoteId": "…" }`. You get the token as before.
+
+How the price is worked out:
+
+- **VAT:** for discos whose price includes VAT (EKO), your discount is worked out on the amount before VAT. The quote shows `vatPercent` and `vatAmount`.
+- **Maximum Demand meters**, and meters the provider cannot confirm, get **no discount**. The quote's `meterType` is `NMD` (normal), `MD` (Maximum Demand) or `UNKNOWN`, and `discountNote` says why there is no discount.
+- **Caps:** some discos have a maximum discount per purchase.
+
+You can request up to **30 quotes per minute**. If a quote has expired or was already used, get a new one.
+
+*/}
 
 ## Rate Limits & Concurrency
 
-- A short rate limit is applied per API key across all vending endpoints. Space out requests to avoid `429` responses.
+- The API allows 60 requests per 3 seconds per business, across all endpoints. Space out requests to avoid `429` responses.
 - Only one purchase can be in progress at a time for the same combination of target (phone number or meter) and amount. Duplicate submissions while the first is still processing receive a `429` — either wait for the first to complete or submit with a different amount.
 
 ## Supported Networks & Providers
@@ -106,6 +133,15 @@ Do not resubmit a purchase while it is still `PENDING` — use requery instead.
     POST /purchaseData
     ```
   </Step>
+  {/* EKO-HIDDEN (go-live: add this step before "Validate Meter or Smartcard", and in that step keep only POST /validateSmartcard)
+  <Step title="Get an Electricity Quote">
+    Check the meter and get the exact amount to pay. The quote is held for 5 minutes.
+
+    ```bash
+    POST /quoteElectricity
+    ```
+  </Step>
+  */}
   <Step title="Validate Meter or Smartcard">
     Verify electricity meter or cable TV smartcard details before payment.
     
@@ -116,6 +152,9 @@ Do not resubmit a purchase while it is still `PENDING` — use requery instead.
   </Step>
   <Step title="Purchase Utilities">
     Pay for electricity or cable TV using validated customer details and catalog product codes.
+    {/* EKO-HIDDEN (go-live: replace the line above with this one)
+    Pay for electricity with a `quoteId`, or for cable TV with validated smartcard details and a catalog bouquet code.
+    */}
     
     ```bash
     POST /purchaseElectricity
@@ -174,7 +213,7 @@ All vending endpoints return responses in a consistent JSON envelope:
 ```json
 {
   "gatewayStatus": "00",
-  "gatewayMessage": "Successfully Processed",
+  "gatewayMessage": "Sucessfully Processed",
   "requestReference": "bpr_req_a1b2c3d4e5f6",
   "data": { }
 }
@@ -182,17 +221,30 @@ All vending endpoints return responses in a consistent JSON envelope:
 
 <AccordionGroup>
   <Accordion title="Response Fields">
-    - **`gatewayStatus`**: `"00"` indicates success. Any other value indicates an error.
-    - **`gatewayMessage`**: Human-readable status message.
+    - **`gatewayStatus`**: the result code. Read it together with the HTTP status (table below).
+    - **`gatewayMessage`**: human-readable text, for example `"Sucessfully Processed"` (spelt this way by the API). Do not match on this text: use `gatewayStatus`.
     - **`requestReference`**: Unique identifier for the request. Use it to reconcile, requery, or contact support.
     - **`data`**: The response body. Can be an object, an array, or a string, depending on the endpoint — see each endpoint page for the exact shape.
   </Accordion>
 </AccordionGroup>
 
+### Reading `gatewayStatus`
+
+| HTTP status | `gatewayStatus` | Meaning |
+|---|---|---|
+| `200`, `201`, `202` | `"00"` | Success. |
+| `202` | `"01"` | Electricity or cable TV: the provider is **still processing**. This is not a failure — wait at least 2 minutes, then requery. |
+| `400` | `"01"` | Validate Meter, Purchase Electricity, Validate Smartcard and Purchase Cable TV only: `"Invalid payload"`, the request body is missing a required field or has the wrong type. This answer has only `gatewayStatus` and `gatewayMessage`. Fix the request and send it again. |
+| any other failure (`4XX` / `5XX`, including `400` from other endpoints) | `"88"` | The request failed. `data` says why. |
+
 ## Testing in the Playground
+
+<Warning>
+The request panel calls the **live** Bleeprs API with your real API key. There is no test mode: a purchase sent from the panel is a real purchase. It spends money from your vending wallet and delivers to the number, meter or smartcard you enter. Use the catalog, validate, statistics and logs endpoints freely; send a purchase only when you mean to buy.
+</Warning>
 
 Each endpoint page in this documentation has a live request panel. To test end-to-end:
 
 1. Paste your API key into the `Authorization` header once — it is preserved across pages.
-2. Send a purchase request and copy the `requestReference` from the response.
+2. Send a purchase request and copy its reference from the response: an item of `data.references` for airtime and data, or `requestReference` for electricity and cable TV.
 3. Open [Requery Transaction](/api-reference/endpoint/requeryvendingtransaction), paste the reference into `orderId`, and send.

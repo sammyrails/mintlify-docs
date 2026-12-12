@@ -4,7 +4,71 @@ openapi: "POST /purchaseElectricity"
 description: "Purchase electricity token for a meter"
 ---
 
+{/* EKO-HIDDEN (go-live: replace everything below the front matter with this block, without the comment marks)
+
 ## Overview
+
+<Warning>
+The request panel on this page calls the **live** API with your real API key. There is no test mode: sending it makes a real purchase and spends money from your vending wallet.
+</Warning>
+
+Pay for electricity with a quote from [Get Electricity Quote](/api-reference/endpoint/quoteelectricity). The quote already checked the meter and fixed the price; this call charges your wallet the quote's `amountToPay` and returns the token.
+
+## Request Body
+
+<RequestField name="quoteId" type="string" required>
+  The `quoteId` from Get Electricity Quote. A quote is held for 5 minutes and can be used once.
+</RequestField>
+
+The old body (`amount`, `meter`, `phone`, `disco`, `vendType`) is no longer accepted.
+
+## Response Fields
+
+<ResponseField name="requestReference" type="string">
+  Reference to store for reconciliation, support, and requerying pending transactions.
+</ResponseField>
+
+<ResponseField name="token" type="string">
+  Electricity token for successful prepaid purchases.
+</ResponseField>
+
+<ResponseField name="units" type="number">
+  Units returned for successful electricity purchases, when available.
+</ResponseField>
+
+<ResponseField name="receiptNo" type="string">
+  Receipt number returned for successful purchases, when available.
+</ResponseField>
+
+<ResponseField name="commission" type="number">
+  Commission earned on the purchase, in Naira.
+</ResponseField>
+
+## Status Codes
+
+| Code | Meaning |
+|------|---------|
+| `200` | Purchase completed successfully. Token details are returned in `data`. |
+| `202` | Purchase accepted but not yet confirmed (`gatewayStatus: "01"`). Wait at least 2 minutes, then call [Requery Transaction](/api-reference/endpoint/requeryvendingtransaction). |
+| `400` | `gatewayStatus: "01"` ("Invalid payload"): `quoteId` is missing. Other refusals (`"88"`): `data` says why. If the wallet was debited, it is refunded automatically. |
+| `404` | Quote not found (also for a quote that belongs to another business). |
+| `409` | The quote was already used, or it has expired. Get a new quote. |
+| `429` | Another purchase for the same meter and amount is already in progress. Wait for it to finish. |
+| `503` | The purchase could not be started. Nothing was charged; try again. |
+
+## Notes
+
+- Always get a new quote if the customer changes the amount or the meter.
+- If the API returns `gatewayStatus: "01"` with `202`, wait at least 2 minutes before calling [Requery Transaction](/api-reference/endpoint/requeryvendingtransaction) with the `requestReference`.
+
+*/}
+
+
+## Overview
+
+<Warning>
+The request panel on this page calls the **live** API with your real API key. There is no test mode: sending it makes a real purchase and spends money from your vending wallet.
+</Warning>
 
 Purchase an electricity token for a validated meter. The token will be generated instantly and can be used to recharge the meter.
 

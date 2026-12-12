@@ -1907,7 +1907,7 @@
                     "phoneNumber": {
                       "type": "string",
                       "description": "Recipient's phone number. Accepted as 08012345678, 2348012345678, or 8012345678 — normalized to the 11-digit local format.",
-                      "example": "08107176819"
+                      "example": "08000000000"
                     },
                     "network": {
                       "type": "string",
@@ -1952,7 +1952,7 @@
                 "default": [
                   {
                     "amount": 1000,
-                    "phoneNumber": "08107176819",
+                    "phoneNumber": "08000000000",
                     "network": "MTN",
                     "productCode": "MTN_AIRTIME_PRODUCT_CODE"
                   }
@@ -1975,7 +1975,7 @@
                     },
                     "gatewayMessage": {
                       "type": "string",
-                      "example": "Successfully Processed"
+                      "example": "Sucessfully Processed"
                     },
                     "requestReference": {
                       "type": "string",
@@ -2143,7 +2143,7 @@
                     "phoneNumber": {
                       "type": "string",
                       "description": "Recipient's phone number. Accepted as 08012345678, 2348012345678, or 8012345678 — normalized to the 11-digit local format.",
-                      "example": "08107176819"
+                      "example": "08000000000"
                     },
                     "productCode": {
                       "type": "string",
@@ -2181,7 +2181,7 @@
                 "minItems": 1,
                 "default": [
                   {
-                    "phoneNumber": "08107176819",
+                    "phoneNumber": "08000000000",
                     "productCode": "MTN_DATA_PRODUCT_CODE",
                     "voucherCode": "MTN_DATA_VOUCHER_CODE",
                     "network": "MTN",
@@ -2206,7 +2206,7 @@
                     },
                     "gatewayMessage": {
                       "type": "string",
-                      "example": "Successfully Processed"
+                      "example": "Sucessfully Processed"
                     },
                     "requestReference": {
                       "type": "string",
@@ -2349,7 +2349,7 @@
                     },
                     "gatewayMessage": {
                       "type": "string",
-                      "example": "Successfully Processed"
+                      "example": "Sucessfully Processed"
                     },
                     "requestReference": {
                       "type": "string",
@@ -2504,7 +2504,7 @@
               "type": "number",
               "example": 0
             },
-            "description": "Page number for pagination"
+            "description": "Page number. Pages start at 0 (0 = first page)."
           },
           {
             "name": "perPage",
@@ -2578,9 +2578,9 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "example": "08107176819"
+              "example": "08000000000"
             },
-            "description": "Search by phone number or transaction ID"
+            "description": "Part of a phone number, transaction ID, meter number or smartcard number"
           },
           {
             "name": "type",
@@ -2617,89 +2617,92 @@
                     },
                     "requestReference": {
                       "type": "string",
-                      "example": "iip9r710KslnmtdAgb1w"
+                      "example": "bpr_req_a1b2c3d4e5f6"
                     },
                     "data": {
                       "type": "object",
                       "properties": {
-                        "TotalPages": {
-                          "type": "number",
-                          "example": 1
-                        },
-                        "CurrentPage": {
-                          "type": "number",
-                          "example": 1
-                        },
-                        "TotalRecords": {
-                          "type": "number",
-                          "example": 7
-                        },
-                        "NextPage": {
-                          "type": "string",
-                          "example": ""
-                        },
-                        "PreviousPage": {
-                          "type": "string",
-                          "example": ""
-                        },
-                        "Items": {
+                        "data": {
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
                               "id": {
-                                "type": "number"
+                                "type": "number",
+                                "description": "Row number; unique only within one type. Use transaction_id to identify a transaction.",
+                                "example": 25
                               },
                               "transaction_id": {
-                                "type": "string"
-                              },
-                              "partner_reference": {
-                                "type": "string"
-                              },
-                              "phone_number": {
-                                "type": "string"
-                              },
-                              "amount": {
-                                "type": "string"
-                              },
-                              "transaction_cost": {
-                                "type": "number"
-                              },
-                              "commission": {
-                                "type": "number"
+                                "type": "string",
+                                "description": "Bleeprs' reference for the purchase (the value to requery with)",
+                                "example": "3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f"
                               },
                               "type": {
-                                "type": "string"
-                              },
-                              "network": {
-                                "type": "string"
-                              },
-                              "operator": {
-                                "type": "string"
-                              },
-                              "region": {
-                                "type": "string"
-                              },
-                              "description": {
-                                "type": "string"
-                              },
-                              "data_plan": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "AIRTIME, DATA, ELECTRICITY or CABLETV",
+                                "example": "DATA"
                               },
                               "status": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "SUCCESS, PENDING or FAILED",
+                                "example": "SUCCESS"
+                              },
+                              "phone_number": {
+                                "type": "string",
+                                "example": "08000000000"
+                              },
+                              "network": {
+                                "type": "string",
+                                "description": "Network, disco or cable TV provider",
+                                "example": "MTN"
+                              },
+                              "amount": {
+                                "type": "string",
+                                "example": "₦200.00"
+                              },
+                              "commission": {
+                                "type": "string",
+                                "example": "₦2.00"
+                              },
+                              "data_plan": {
+                                "type": "string",
+                                "description": "Data plan / product code, meter number (electricity) or bouquet code (cable TV)",
+                                "example": "MTN_DATA_PRODUCT_CODE"
+                              },
+                              "description": {
+                                "type": "string",
+                                "description": "Voucher code, electricity token or smartcard number",
+                                "example": ""
                               },
                               "time": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "Purchase date, month/day/year",
+                                "example": "9/18/2025"
                               },
-                              "created_at": {
-                                "type": "string"
+                              "operator": {
+                                "type": "string",
+                                "example": ""
                               },
-                              "updated_at": {
-                                "type": "string"
+                              "comment": {
+                                "type": "string",
+                                "description": "Your own note from the purchase",
+                                "example": ""
                               }
                             }
                           }
+                        },
+                        "total_pages": {
+                          "type": "number",
+                          "example": 1
+                        },
+                        "current_page": {
+                          "type": "number",
+                          "description": "Pages start at 0",
+                          "example": 0
+                        },
+                        "total_records": {
+                          "type": "number",
+                          "example": 2
                         }
                       }
                     }
@@ -2761,7 +2764,7 @@
         },
         "responses": {
           "200": {
-            "description": "Successfully Processed",
+            "description": "Sucessfully Processed",
             "content": {
               "application/json": {
                 "schema": {
@@ -2773,7 +2776,7 @@
                     },
                     "gatewayMessage": {
                       "type": "string",
-                      "example": "Successfully Processed"
+                      "example": "Sucessfully Processed"
                     },
                     "requestReference": {
                       "type": "string",
@@ -2944,7 +2947,7 @@
             }
           },
           "400": {
-            "description": "The request could not be processed. Common causes: invalid payload, insufficient balance, or the purchase was declined by the provider. If the wallet was debited, it is automatically refunded.",
+            "description": "The request could not be processed. Common causes: invalid payload, insufficient balance, or the purchase was declined by the provider. If the wallet was debited, it is automatically refunded. `gatewayStatus` is `\"01\"` (`\"Invalid payload\"`) when the body is missing a required field or has the wrong type; `\"88\"` for the other refusals.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3042,7 +3045,7 @@
         },
         "responses": {
           "200": {
-            "description": "Successfully Processed",
+            "description": "Sucessfully Processed",
             "content": {
               "application/json": {
                 "schema": {
@@ -3054,7 +3057,7 @@
                     },
                     "gatewayMessage": {
                       "type": "string",
-                      "example": "Successfully Processed"
+                      "example": "Sucessfully Processed"
                     },
                     "requestReference": {
                       "type": "string",
@@ -3225,7 +3228,7 @@
             }
           },
           "400": {
-            "description": "The request could not be processed. Common causes: invalid payload, insufficient balance, or the purchase was declined by the provider. If the wallet was debited, it is automatically refunded.",
+            "description": "The request could not be processed. Common causes: invalid payload, insufficient balance, or the purchase was declined by the provider. If the wallet was debited, it is automatically refunded. `gatewayStatus` is `\"01\"` (`\"Invalid payload\"`) when the body is missing a required field or has the wrong type; `\"88\"` for the other refusals.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3282,7 +3285,7 @@
                     },
                     "gatewayMessage": {
                       "type": "string",
-                      "example": "Successfully Processed"
+                      "example": "Sucessfully Processed"
                     },
                     "requestReference": {
                       "type": "string",
@@ -3362,7 +3365,7 @@
                     },
                     "gatewayMessage": {
                       "type": "string",
-                      "example": "Successfully Processed"
+                      "example": "Sucessfully Processed"
                     },
                     "requestReference": {
                       "type": "string",
@@ -3426,7 +3429,7 @@
                     },
                     "gatewayMessage": {
                       "type": "string",
-                      "example": "Successfully Processed"
+                      "example": "Sucessfully Processed"
                     },
                     "requestReference": {
                       "type": "string",
@@ -3540,7 +3543,7 @@
                     },
                     "gatewayMessage": {
                       "type": "string",
-                      "example": "Successfully Processed"
+                      "example": "Sucessfully Processed"
                     },
                     "requestReference": {
                       "type": "string",
@@ -3628,7 +3631,7 @@
             "name": "orderId",
             "in": "path",
             "required": true,
-            "description": "The `requestReference` returned by the original purchase response. The value you type here is preserved across the playground — paste your real reference to test against a live transaction.",
+            "description": "The purchase's own reference: an item of `data.references` for airtime and data (not `requestReference`, which names the whole request), or `requestReference` for electricity and cable TV. The value you type here is preserved across the playground — paste a real reference to check a live transaction.",
             "schema": {
               "type": "string"
             },
@@ -3649,7 +3652,7 @@
                     },
                     "gatewayMessage": {
                       "type": "string",
-                      "example": "Successfully Processed"
+                      "example": "Sucessfully Processed"
                     },
                     "requestReference": {
                       "type": "string",
