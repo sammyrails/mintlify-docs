@@ -24,8 +24,8 @@ Send an array with one or more data purchases.
   Product code from the data catalog.
 </RequestField>
 
-<RequestField name="voucherCode" type="string" required>
-  Voucher code from the data catalog.
+<RequestField name="voucherCode" type="string">
+  Voucher code from the data catalog. Send it so you get exactly the plan you chose.
 </RequestField>
 
 <RequestField name="network" type="string">
@@ -33,13 +33,17 @@ Send an array with one or more data purchases.
 </RequestField>
 
 <RequestField name="amount" type="number">
-  Amount returned by the data catalog.
+  Amount returned by the data catalog. You are always charged the current catalog price, whatever is sent here.
+</RequestField>
+
+<RequestField name="comment" type="string">
+  Optional. Your own note (up to 255 characters), shown in Vending Logs.
 </RequestField>
 
 ## Response Fields
 
 <ResponseField name="requestReference" type="string">
-  Reference to store for reconciliation and support.
+  Names the whole request. Quote it when you contact support. To requery, use `data.references`.
 </ResponseField>
 
 <ResponseField name="data" type="object">
@@ -60,14 +64,15 @@ Send an array with one or more data purchases.
 | Code | Meaning |
 |------|---------|
 | `202` | Batch accepted for processing. Data is credited within a few seconds; use each reference in `data.references` to track individual items. |
-| `400` | The request could not be processed. Common causes: invalid payload, empty body, or the supplied `productCode` was not found in the data catalog. |
-| `422` | Your organisation is not yet configured for vending, or an individual item in the batch could not be posted. |
+| `400` | `data` says why. Common causes: wrong or missing fields, empty body, an invalid phone number, the same item twice in one request, or a plan that is not available. The whole batch is checked first, and problem rows are named: `Nothing was charged. Fix these rows and resend: row 2: …`. |
+| `429` | The same phone number and plan was bought in the last 2 minutes. Wait, or check the first purchase. In a batch, earlier items may already have gone through: check [Vending Logs](/api-reference/endpoint/vendinglogs) before resending. |
+| `422` | Your wallet cannot pay for the batch (`Nothing was charged. This batch needs … but the wallet holds …`), or your organisation is not set up for vending. |
 | `503` | Data vending is temporarily unavailable. Retry after a short delay. If you specified a `voucherCode` tied to a specific server, try again without one so the other server can be used. |
 
 ## Purchase Flow
 
 1. **Get Available Plans**: First, call the [List Data Plans](/api-reference/endpoint/datalist) endpoint to see available data plans for a specific network
-2. **Select Product Code**: Choose the desired data plan and note its `ProductCode`
+2. **Select Product Code**: Choose the desired data plan and note its `productCode`
 3. **Purchase Data**: Submit the selected plan details exactly as returned by the catalog
 
 ## Notes

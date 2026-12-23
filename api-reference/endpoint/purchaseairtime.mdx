@@ -44,10 +44,14 @@ Send an array with one or more airtime purchases.
   Region value returned by the airtime catalog (e.g. `NG`). Pass it back verbatim when provided.
 </RequestField>
 
+<RequestField name="comment" type="string">
+  Optional. Your own note (up to 255 characters), shown in Vending Logs.
+</RequestField>
+
 ## Response Fields
 
 <ResponseField name="requestReference" type="string">
-  Reference to store for reconciliation and support.
+  Names the whole request. Quote it when you contact support. To requery, use `data.references`.
 </ResponseField>
 
 <ResponseField name="data" type="object">
@@ -68,9 +72,9 @@ Send an array with one or more airtime purchases.
 | Code | Meaning |
 |------|---------|
 | `202` | Batch accepted for processing. Airtime is credited within a few seconds; use each reference in `data.references` to track individual items. |
-| `400` | The request could not be processed. Common causes: invalid payload, empty body, unrecognised network, or amount outside the airtime catalog range. |
-| `422` | Your organisation is not yet configured for vending, or an individual item in the batch could not be posted. |
-| `429` | Another purchase for the same phone number and amount is already in progress. Retry after a short delay or with a different amount. |
+| `400` | `data` says why. Common causes: wrong or missing fields, empty body, an invalid phone number, the same item twice in one request, an unavailable network, or an amount outside the catalog range. The whole batch is checked first, and problem rows are named: `Nothing was charged. Fix these rows and resend: row 2: …`. |
+| `422` | Your wallet cannot pay for the batch (`Nothing was charged. This batch needs … but the wallet holds …`), or your organisation is not set up for vending. |
+| `429` | The same phone number and amount was bought in the last 2 minutes. Wait, or check the first purchase. In a batch, earlier items may already have gone through: check [Vending Logs](/api-reference/endpoint/vendinglogs) before resending. |
 | `503` | Airtime vending is temporarily unavailable across all providers. Retry after a short delay. |
 
 ## Supported Networks
@@ -83,8 +87,7 @@ Send an array with one or more airtime purchases.
 ## Notes
 
 - Airtime is credited instantly to the recipient's phone
-- The minimum purchase amount is `₦100`; refer to the airtime catalog for network-specific limits.
-- Maximum purchase amounts are returned by the airtime catalog
+- Minimum and maximum amounts for each network are in the airtime catalog
 - Phone numbers are accepted as `080...`, `23480...`, or `80...` and normalized to the 11-digit local format; non-Nigerian mobile numbers are rejected before any charge
 - Transaction processing may take a few seconds
 - Store each item's reference from `data.references`: it is the one to requery with. Keep `requestReference` for support questions about the whole request

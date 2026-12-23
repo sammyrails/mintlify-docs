@@ -510,6 +510,34 @@
               }
             }
           },
+          "400": {
+            "description": "Body is not valid JSON, or a field has the wrong type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid request body"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "API key missing, wrong or revoked",
             "content": {
@@ -1101,8 +1129,82 @@
                               }
                             }
                           }
+                        },
+                        "VendingBalance": {
+                          "type": "object",
+                          "description": "The Naira wallet vending is paid from. Left out if you have none.",
+                          "properties": {
+                            "Balance": {
+                              "type": "number",
+                              "example": 7450.0
+                            },
+                            "Currency": {
+                              "type": "string",
+                              "example": "NGN"
+                            },
+                            "AccountNumber": {
+                              "type": "string",
+                              "example": "ACC_0001"
+                            }
+                          }
                         }
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Too many requests"
                     }
                   }
                 }
@@ -1487,6 +1589,13 @@
                         },
                         "PhoneBookID": {
                           "type": "integer"
+                        },
+                        "PhoneBookIDs": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer"
+                          },
+                          "description": "Every phonebook in your list"
                         }
                       }
                     }
@@ -1619,6 +1728,25 @@
               "default": 20,
               "example": 20
             }
+          },
+          {
+            "name": "approved",
+            "in": "query",
+            "required": false,
+            "description": "true lists only approved templates.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Name or slug starts with this text.",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
           }
         ],
         "responses": {
@@ -1662,7 +1790,42 @@
                           "type": "array",
                           "nullable": true,
                           "items": {
-                            "type": "object"
+                            "type": "object",
+                            "properties": {
+                              "TemplateID": {
+                                "type": "string"
+                              },
+                              "TemplateName": {
+                                "type": "string"
+                              },
+                              "TemplateSlug": {
+                                "type": "string"
+                              },
+                              "TemplateBody": {
+                                "type": "string"
+                              },
+                              "UseCase": {
+                                "type": "string"
+                              },
+                              "Status": {
+                                "type": "string",
+                                "enum": [
+                                  "APPROVED",
+                                  "AWAITING_APPROVAL",
+                                  "REJECTED"
+                                ]
+                              },
+                              "IsApproved": {
+                                "type": "boolean"
+                              },
+                              "RejectionReason": {
+                                "type": "string"
+                              },
+                              "RejectedAt": {
+                                "type": "string",
+                                "description": "Only when rejected"
+                              }
+                            }
                           }
                         }
                       }
@@ -1679,8 +1842,45 @@
                       "NextPage": "",
                       "PreviousPage": "",
                       "Items": [
-                        {}
+                        {
+                          "TemplateID": "BLR_TID_IbZprJAfeSwsBdMJBfkv",
+                          "TemplateName": "Order ready",
+                          "TemplateSlug": "order-ready",
+                          "TemplateBody": "Hi {{1}}, your order {{2}} is ready for pickup.",
+                          "UseCase": "business",
+                          "IsApproved": true,
+                          "Status": "APPROVED",
+                          "RejectionReason": ""
+                        }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "search is longer than 64 characters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "search is too long"
                     }
                   }
                 }
@@ -1715,6 +1915,34 @@
                   "gatewayMessage": "Unsucessfull",
                   "requestReference": "…",
                   "data": "Too many requests"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporary problem; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Templates could not be loaded. Please try again"
+                    }
+                  }
                 }
               }
             }
@@ -1769,7 +1997,13 @@
                     "description": "Required. Template use cases, separated by commas",
                     "example": "business"
                   }
-                }
+                },
+                "required": [
+                  "name",
+                  "slug",
+                  "body",
+                  "useCase"
+                ]
               }
             }
           }
@@ -1874,6 +2108,34 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Not saved; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Template could not be saved. Please try again"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1902,7 +2164,7 @@
                     "amount": {
                       "type": "number",
                       "description": "Amount of airtime to purchase (in Naira)",
-                      "example": 50
+                      "example": 100
                     },
                     "phoneNumber": {
                       "type": "string",
@@ -1939,6 +2201,11 @@
                       "type": "string",
                       "description": "Region value returned by the Airtime catalog",
                       "example": "NG"
+                    },
+                    "comment": {
+                      "type": "string",
+                      "description": "Optional. Your own note, up to 255 characters, shown in Vending Logs",
+                      "example": "Order 1742"
                     }
                   },
                   "required": [
@@ -2005,7 +2272,7 @@
             }
           },
           "400": {
-            "description": "The request could not be processed. Common causes: invalid payload, empty body, unrecognised network, or amount outside the airtime catalog range.",
+            "description": "Nothing was charged. data says why; problem rows are named.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2021,11 +2288,39 @@
                     },
                     "requestReference": {
                       "type": "string",
-                      "example": "bpr_req_a1b2c3d4e5f6"
+                      "example": "7RX2HpbKWMkHktB2VNth"
                     },
                     "data": {
                       "type": "string",
-                      "example": "Amount out of range for MTN"
+                      "example": "Nothing was charged. Fix these rows and resend: row 2: amount 20.00 is outside the 50 to 50000 range for MTN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
                     }
                   }
                 }
@@ -2033,7 +2328,7 @@
             }
           },
           "422": {
-            "description": "Your organisation is not yet configured for vending, or an individual item in the batch could not be posted.",
+            "description": "The wallet cannot pay for the batch, or the organisation is not set up for vending.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2049,11 +2344,11 @@
                     },
                     "requestReference": {
                       "type": "string",
-                      "example": "bpr_req_a1b2c3d4e5f6"
+                      "example": "7RX2HpbKWMkHktB2VNth"
                     },
                     "data": {
                       "type": "string",
-                      "example": "Vending account not configured"
+                      "example": "Nothing was charged. This batch needs 5000.00 but the wallet holds 1200.00 — top up 3800.00 or send fewer rows."
                     }
                   }
                 }
@@ -2061,7 +2356,7 @@
             }
           },
           "429": {
-            "description": "Another purchase for the same phone number and amount is already in progress. Retry after a short delay or with a different amount.",
+            "description": "The same phone number and amount was bought in the last 2 minutes. In a batch, check Vending Logs before resending. Also returned at the rate limit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2077,7 +2372,7 @@
                     },
                     "requestReference": {
                       "type": "string",
-                      "example": "bpr_req_a1b2c3d4e5f6"
+                      "example": "7RX2HpbKWMkHktB2VNth"
                     },
                     "data": {
                       "type": "string",
@@ -2162,20 +2457,23 @@
                     },
                     "amount": {
                       "type": "number",
-                      "description": "Amount returned by the Data catalog",
+                      "description": "Amount returned by the Data catalog. The current catalog price is always charged.",
                       "example": 1000
                     },
                     "dataValue": {
                       "type": "number",
                       "description": "Data value returned by the Data catalog, when provided",
                       "example": 1024
+                    },
+                    "comment": {
+                      "type": "string",
+                      "description": "Optional. Your own note, up to 255 characters, shown in Vending Logs",
+                      "example": "Order 1742"
                     }
                   },
                   "required": [
                     "phoneNumber",
-                    "productCode",
-                    "voucherCode",
-                    "network"
+                    "productCode"
                   ]
                 },
                 "minItems": 1,
@@ -2236,7 +2534,7 @@
             }
           },
           "400": {
-            "description": "The request could not be processed. Common causes: invalid payload, empty body, or the supplied productCode was not found in the data catalog.",
+            "description": "Nothing was charged. data says why; problem rows are named.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2252,11 +2550,39 @@
                     },
                     "requestReference": {
                       "type": "string",
-                      "example": "bpr_req_a1b2c3d4e5f6"
+                      "example": "7RX2HpbKWMkHktB2VNth"
                     },
                     "data": {
                       "type": "string",
-                      "example": "Data bundle for MTN_DATA_PRODUCT_CODE not found"
+                      "example": "Nothing was charged. Fix these rows and resend: row 2: data plan ABC is not available"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
                     }
                   }
                 }
@@ -2264,7 +2590,7 @@
             }
           },
           "422": {
-            "description": "Your organisation is not yet configured for vending, or an individual item in the batch could not be posted.",
+            "description": "The wallet cannot pay for the batch, or the organisation is not set up for vending.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2280,11 +2606,39 @@
                     },
                     "requestReference": {
                       "type": "string",
-                      "example": "bpr_req_a1b2c3d4e5f6"
+                      "example": "7RX2HpbKWMkHktB2VNth"
                     },
                     "data": {
                       "type": "string",
-                      "example": "Vending account not configured"
+                      "example": "Nothing was charged. This batch needs 5000.00 but the wallet holds 1200.00 — top up 3800.00 or send fewer rows."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The same phone number and plan was bought in the last 2 minutes. In a batch, check Vending Logs before resending. Also returned at the rate limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Transaction in progress for this number and plan. Please wait."
                     }
                   }
                 }
@@ -2412,7 +2766,7 @@
                                 },
                                 "rate": {
                                   "type": "string",
-                                  "example": "0.0% success rate from last week"
+                                  "example": "0.0%"
                                 },
                                 "is_positive": {
                                   "type": "boolean",
@@ -2429,51 +2783,107 @@
                                 },
                                 "rate": {
                                   "type": "string",
-                                  "example": "70.8% failure rate from last week"
+                                  "example": "70.8%"
                                 },
                                 "is_positive": {
                                   "type": "boolean",
                                   "example": false
                                 }
                               }
-                            }
-                          }
-                        },
-                        "total_amount": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "string",
-                              "example": "₦3850.00"
                             },
-                            "change": {
-                              "type": "string",
-                              "example": "0.0% change from last week"
+                            "total_transactions": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number",
+                                  "example": 24
+                                },
+                                "change": {
+                                  "type": "string",
+                                  "example": "0.0%"
+                                },
+                                "is_positive": {
+                                  "type": "boolean",
+                                  "example": true
+                                }
+                              }
                             },
-                            "is_positive": {
-                              "type": "boolean",
-                              "example": true
-                            }
-                          }
-                        },
-                        "total_transactions": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "number",
-                              "example": 24
-                            },
-                            "change": {
-                              "type": "string",
-                              "example": "0.0% of total from last week"
-                            },
-                            "is_positive": {
-                              "type": "boolean",
-                              "example": true
+                            "total_amount": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "string",
+                                  "example": "₦3850.00"
+                                },
+                                "change": {
+                                  "type": "string",
+                                  "example": "0.0%"
+                                },
+                                "is_positive": {
+                                  "type": "boolean",
+                                  "example": true
+                                }
+                              }
                             }
                           }
                         }
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Too many requests"
                     }
                   }
                 }
@@ -2500,103 +2910,98 @@
           {
             "name": "page",
             "in": "query",
+            "required": false,
+            "description": "Page number. **Pages start at 0** (0 = first page).",
             "schema": {
-              "type": "number",
-              "example": 0
-            },
-            "description": "Page number. Pages start at 0 (0 = first page)."
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
           },
           {
             "name": "perPage",
             "in": "query",
+            "required": false,
+            "description": "Rows per page, 1 to 100.",
             "schema": {
-              "type": "number",
-              "example": 1
-            },
-            "description": "Number of records per page"
+              "type": "integer",
+              "default": 10,
+              "minimum": 1,
+              "maximum": 100
+            }
           },
           {
-            "name": "startdate",
+            "name": "from",
             "in": "query",
+            "required": false,
+            "description": "First day, YYYY-MM-DD, Nigeria time (startdate also accepted).",
             "schema": {
-              "type": "string",
-              "example": "2025-09-17"
-            },
-            "description": "Start date for filtering (YYYY-MM-DD)"
+              "type": "string"
+            }
           },
           {
-            "name": "enddate",
+            "name": "to",
             "in": "query",
+            "required": false,
+            "description": "Last day, YYYY-MM-DD, Nigeria time, whole day included (enddate also accepted).",
             "schema": {
-              "type": "string",
-              "example": "2025-09-17"
-            },
-            "description": "End date for filtering (YYYY-MM-DD)"
-          },
-          {
-            "name": "download",
-            "in": "query",
-            "schema": {
-              "type": "boolean",
-              "example": true
-            },
-            "description": "Whether to include download-ready format"
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "success",
-                "failed",
-                "pending",
-                "all"
-              ],
-              "example": "success"
-            },
-            "description": "Transaction status filter"
-          },
-          {
-            "name": "network",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "MTN",
-                "GLO",
-                "AIRTEL",
-                "9MOBILE",
-                "all"
-              ],
-              "example": "mtn"
-            },
-            "description": "Network filter"
-          },
-          {
-            "name": "search",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "example": "08000000000"
-            },
-            "description": "Part of a phone number, transaction ID, meter number or smartcard number"
+              "type": "string"
+            }
           },
           {
             "name": "type",
             "in": "query",
+            "required": false,
+            "description": "Comma-separated: airtime, data, electricity, cabletv.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated: success, pending, failed, unresolved.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "network",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated networks or providers, e.g. MTN, GLO, AIRTEL, 9MOBILE.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "meterType",
+            "in": "query",
+            "required": false,
+            "description": "Electricity only. Comma-separated: normal, md, unconfirmed.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Part of a phone number, transaction_id, meter number or smartcard number.",
             "schema": {
               "type": "string",
-              "enum": [
-                "airtime",
-                "data",
-                "electricity",
-                "cable",
-                "all"
-              ],
-              "example": "electricity"
-            },
-            "description": "Transaction type filter"
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "description": "true returns the rows as a CSV file.",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -2644,7 +3049,7 @@
                               },
                               "status": {
                                 "type": "string",
-                                "description": "SUCCESS, PENDING or FAILED",
+                                "description": "SUCCESS, PENDING, FAILED or UNRESOLVED",
                                 "example": "SUCCESS"
                               },
                               "phone_number": {
@@ -2677,7 +3082,7 @@
                               "time": {
                                 "type": "string",
                                 "description": "Purchase date, month/day/year",
-                                "example": "9/18/2025"
+                                "example": "12/18/2026"
                               },
                               "operator": {
                                 "type": "string",
@@ -2687,6 +3092,21 @@
                                 "type": "string",
                                 "description": "Your own note from the purchase",
                                 "example": ""
+                              },
+                              "meter_type": {
+                                "type": "string",
+                                "description": "Electricity only: NMD (normal), MD (Maximum Demand) or UNKNOWN; empty for older purchases and other types",
+                                "example": ""
+                              },
+                              "created_at": {
+                                "type": "string",
+                                "description": "Date and time of the purchase in UTC, ISO 8601",
+                                "example": "2026-12-18T09:21:34Z"
+                              },
+                              "refunded": {
+                                "type": "boolean",
+                                "description": "true when the money for a failed purchase was returned to your wallet",
+                                "example": false
                               }
                             }
                           }
@@ -2705,6 +3125,90 @@
                           "example": 2
                         }
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A filter has a value that is not allowed. data names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "status has a value that is not allowed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Too many requests"
                     }
                   }
                 }
@@ -2741,7 +3245,7 @@
                   "disco": {
                     "type": "string",
                     "description": "Electricity provider productCode returned by the ElectricityList endpoint",
-                    "example": "IKEJA_ELECTRIC"
+                    "example": "IKEJA"
                   },
                   "vendType": {
                     "type": "string",
@@ -2807,6 +3311,405 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "gatewayStatus \"01\" (\"Invalid payload\") when a required field is missing; otherwise \"88\" and data says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid disco code"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Too many requests"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quoteElectricity": {
+      "post": {
+        "tags": [
+          "Vending"
+        ],
+        "summary": "Get Electricity Quote",
+        "description": "Checks the meter and returns the exact amount that will be charged. The quote is held for 5 minutes and can be used once with Purchase Electricity. Up to 30 quotes per minute.",
+        "operationId": "quoteElectricity",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "meter",
+                  "disco",
+                  "vendType",
+                  "amount",
+                  "phone"
+                ],
+                "properties": {
+                  "meter": {
+                    "type": "string",
+                    "description": "Meter number",
+                    "example": "12345678910"
+                  },
+                  "disco": {
+                    "type": "string",
+                    "description": "Electricity provider productCode from ElectricityList",
+                    "example": "EKO"
+                  },
+                  "vendType": {
+                    "type": "string",
+                    "description": "Meter payment type",
+                    "enum": [
+                      "PREPAID",
+                      "POSTPAID"
+                    ],
+                    "example": "PREPAID"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "description": "Amount in Naira, at most 2 decimal places, within the disco's limits",
+                    "example": 10000
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": "Customer phone number (required by the provider): 0 + 10 digits, or 234 + 10 digits (a leading + is accepted)",
+                    "pattern": "^(0[0-9]{10}|\\+?234[0-9]{10})$",
+                    "example": "08000000000"
+                  },
+                  "comment": {
+                    "type": "string",
+                    "description": "Optional. Your own note, kept with the purchase",
+                    "example": "Order 1742"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Quote created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "00"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Sucessfully Processed"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "bpr_req_a1b2c3d4e5f6"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "quoteId": {
+                          "type": "string",
+                          "example": "6f1c2b0e-3a4d-4e5f-8a9b-0c1d2e3f4a5b"
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "example": "2026-12-20T10:05:00Z"
+                        },
+                        "expiresIn": {
+                          "type": "integer",
+                          "description": "Seconds the quote is held",
+                          "example": 300
+                        },
+                        "disco": {
+                          "type": "string",
+                          "example": "EKO"
+                        },
+                        "discoName": {
+                          "type": "string",
+                          "example": "EKO"
+                        },
+                        "meter": {
+                          "type": "string",
+                          "example": "12345678910"
+                        },
+                        "vendType": {
+                          "type": "string",
+                          "example": "PREPAID"
+                        },
+                        "customerName": {
+                          "type": "string",
+                          "example": "ADA OBI"
+                        },
+                        "customerAddress": {
+                          "type": "string",
+                          "example": "12 Sample Street, Lagos"
+                        },
+                        "minAmount": {
+                          "type": "number",
+                          "example": 350,
+                          "nullable": true
+                        },
+                        "outstanding": {
+                          "type": "number",
+                          "description": "Debt on the meter reported by the provider, if any",
+                          "example": 0,
+                          "nullable": true
+                        },
+                        "meterType": {
+                          "type": "string",
+                          "enum": [
+                            "NMD",
+                            "MD",
+                            "UNKNOWN"
+                          ],
+                          "description": "NMD = normal, MD = Maximum Demand, UNKNOWN = the provider could not confirm",
+                          "example": "NMD"
+                        },
+                        "amount": {
+                          "type": "number",
+                          "example": 10000
+                        },
+                        "vatPercent": {
+                          "type": "number",
+                          "example": 7.5
+                        },
+                        "vatAmount": {
+                          "type": "number",
+                          "example": 697.67
+                        },
+                        "discount": {
+                          "type": "number",
+                          "example": 93.02
+                        },
+                        "discountRate": {
+                          "type": "number",
+                          "description": "Your discount rate, in percent",
+                          "example": 1
+                        },
+                        "discountNote": {
+                          "type": "string",
+                          "enum": [
+                            "",
+                            "md",
+                            "unconfirmed"
+                          ],
+                          "description": "md: no discount, Maximum Demand meter. unconfirmed: no discount, the provider could not confirm the meter type. Empty otherwise.",
+                          "example": ""
+                        },
+                        "amountToPay": {
+                          "type": "number",
+                          "description": "Exactly what will leave your wallet",
+                          "example": 9906.98
+                        },
+                        "phone": {
+                          "type": "string",
+                          "example": "08000000000"
+                        },
+                        "comment": {
+                          "type": "string",
+                          "example": ""
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The quote was refused. gatewayStatus \"01\" (\"Invalid payload\") when the body is missing a required field or has the wrong type; \"88\" for other refusals (amount, meter not accepted for this disco, unknown disco) — data says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "bpr_req_a1b2c3d4e5f6"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "This meter number was not accepted for this disco. Please check both and try again."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many quotes (30 per minute).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "bpr_req_a1b2c3d4e5f6"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Too many quotes. Please wait a minute and try again."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Pricing is not available right now, or the quote could not be saved. Nothing was charged; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "bpr_req_a1b2c3d4e5f6"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "The quote could not be created. Please try again."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2817,7 +3720,7 @@
           "Vending"
         ],
         "summary": "Purchase Electricity",
-        "description": "Purchase electricity for a validated meter. Successful prepaid purchases return token details.",
+        "description": "Pay for electricity with a quoteId from Get Electricity Quote. Charges the quote's amountToPay. Successful prepaid purchases return token details.",
         "operationId": "purchaseElectricity",
         "security": [
           {
@@ -2825,48 +3728,21 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {
-                  "amount": {
-                    "type": "number",
-                    "description": "Amount of electricity to purchase (in Naira)",
-                    "example": 1500
-                  },
-                  "meter": {
-                    "type": "string",
-                    "description": "The validated electricity meter number",
-                    "example": "12345678910"
-                  },
-                  "phone": {
-                    "type": "string",
-                    "description": "Customer phone number for the transaction",
-                    "example": "08000000000"
-                  },
-                  "disco": {
-                    "type": "string",
-                    "description": "Electricity provider productCode returned by the ElectricityList endpoint",
-                    "example": "IKEJA_ELECTRIC"
-                  },
-                  "vendType": {
-                    "type": "string",
-                    "description": "Meter type",
-                    "enum": [
-                      "PREPAID",
-                      "POSTPAID"
-                    ],
-                    "example": "PREPAID"
-                  }
-                },
                 "required": [
-                  "amount",
-                  "meter",
-                  "phone",
-                  "disco",
-                  "vendType"
-                ]
+                  "quoteId"
+                ],
+                "properties": {
+                  "quoteId": {
+                    "type": "string",
+                    "description": "quoteId from Get Electricity Quote (held 5 minutes, usable once)",
+                    "example": "6f1c2b0e-3a4d-4e5f-8a9b-0c1d2e3f4a5b"
+                  }
+                }
               }
             }
           }
@@ -2908,7 +3784,8 @@
                         },
                         "commission": {
                           "type": "number",
-                          "example": 25
+                          "example": 25,
+                          "description": "Your discount, in Naira. Already taken off the amount charged."
                         }
                       }
                     }
@@ -2918,7 +3795,7 @@
             }
           },
           "202": {
-            "description": "Transaction Pending",
+            "description": "Not finished yet, even when gatewayStatus is \"00\" (it can also be \"01\"). Do not buy again. requestReference is not the purchase's reference here: take transaction_id from Vending Logs and requery with it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2926,20 +3803,20 @@
                   "properties": {
                     "gatewayStatus": {
                       "type": "string",
-                      "example": "01"
+                      "example": "00"
                     },
                     "gatewayMessage": {
                       "type": "string",
-                      "example": "Transaction Pending"
+                      "example": "Sucessfully Processed"
                     },
                     "requestReference": {
                       "type": "string",
-                      "example": "bpr_req_a1b2c3d4e5f6"
+                      "example": "7RX2HpbKWMkHktB2VNth"
                     },
                     "data": {
-                      "type": "object",
+                      "type": "string",
                       "nullable": true,
-                      "description": "No additional data is returned while the transaction is pending."
+                      "example": "Vending is pending. Please requery."
                     }
                   }
                 }
@@ -2947,7 +3824,7 @@
             }
           },
           "400": {
-            "description": "The request could not be processed. Common causes: invalid payload, insufficient balance, or the purchase was declined by the provider. If the wallet was debited, it is automatically refunded. `gatewayStatus` is `\"01\"` (`\"Invalid payload\"`) when the body is missing a required field or has the wrong type; `\"88\"` for the other refusals.",
+            "description": "gatewayStatus \"01\" (\"Invalid payload\") when quoteId is missing; \"88\" for other refusals — data says why. If the wallet was debited, it is refunded automatically.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2974,8 +3851,36 @@
               }
             }
           },
-          "429": {
-            "description": "Another purchase for the same meter and amount is already in progress. Retry after a short delay or with a different amount.",
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Quote not found (the same answer for a quote of another business).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2995,7 +3900,119 @@
                     },
                     "data": {
                       "type": "string",
+                      "example": "Quote not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The quote was already used or has expired. Get a new quote.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "bpr_req_a1b2c3d4e5f6"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "This quote has expired. Please get a new quote."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The same meter and amount was bought in the last 2 minutes. Nothing was charged. Also returned at the rate limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
                       "example": "Transaction in progress for this meter and amount. Please wait."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The purchase could not be recorded and was not sent. data says whether the refund is done or pending.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "The purchase could not be recorded, so it was not sent. Your wallet has been refunded."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The purchase could not be started. Nothing was charged; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "bpr_req_a1b2c3d4e5f6"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "The purchase could not be started. Please try again."
                     }
                   }
                 }
@@ -3088,6 +4105,90 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "gatewayStatus \"01\" (\"Invalid payload\") when a required field is missing; otherwise \"88\" and data says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid cable provider"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Too many requests"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -3135,6 +4236,11 @@
                     "type": "string",
                     "description": "Product code returned by the CableTVList endpoint",
                     "example": "DSTV_PACKAGE_CODE"
+                  },
+                  "comment": {
+                    "type": "string",
+                    "description": "Optional. Your own note, up to 255 characters, shown in Vending Logs",
+                    "example": "Order 1742"
                   }
                 },
                 "required": [
@@ -3189,7 +4295,8 @@
                         },
                         "commission": {
                           "type": "number",
-                          "example": 150
+                          "example": 150,
+                          "description": "Your discount, in Naira. Already taken off the amount charged."
                         }
                       }
                     }
@@ -3199,7 +4306,7 @@
             }
           },
           "202": {
-            "description": "Transaction Pending",
+            "description": "Not finished yet, even when gatewayStatus is \"00\" (it can also be \"01\"). Do not buy again. requestReference is not the purchase's reference here: take transaction_id from Vending Logs and requery with it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3207,20 +4314,20 @@
                   "properties": {
                     "gatewayStatus": {
                       "type": "string",
-                      "example": "01"
+                      "example": "00"
                     },
                     "gatewayMessage": {
                       "type": "string",
-                      "example": "Transaction Pending"
+                      "example": "Sucessfully Processed"
                     },
                     "requestReference": {
                       "type": "string",
-                      "example": "bpr_req_a1b2c3d4e5f6"
+                      "example": "7RX2HpbKWMkHktB2VNth"
                     },
                     "data": {
-                      "type": "object",
+                      "type": "string",
                       "nullable": true,
-                      "description": "No additional data is returned while the transaction is pending."
+                      "example": "Transaction is pending. Please requery."
                     }
                   }
                 }
@@ -3228,7 +4335,7 @@
             }
           },
           "400": {
-            "description": "The request could not be processed. Common causes: invalid payload, insufficient balance, or the purchase was declined by the provider. If the wallet was debited, it is automatically refunded. `gatewayStatus` is `\"01\"` (`\"Invalid payload\"`) when the body is missing a required field or has the wrong type; `\"88\"` for the other refusals.",
+            "description": "gatewayStatus \"01\" (\"Invalid payload\") when a field is missing; \"88\" for other refusals: data says why. If the wallet was debited, it has been refunded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3249,6 +4356,90 @@
                     "data": {
                       "type": "string",
                       "example": "No active NGN vending account found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The same smartcard and bouquet was bought in the last 2 minutes. Nothing was charged. Also returned at the rate limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Transaction in progress for this smartcard and bouquet. Please wait."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The purchase could not be recorded and was not sent. data says whether the refund is done or pending.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "The purchase could not be recorded, so it was not sent. Your wallet has been refunded."
                     }
                   }
                 }
@@ -3318,6 +4509,62 @@
                           }
                         }
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Too many requests"
                     }
                   }
                 }
@@ -3393,6 +4640,62 @@
                           }
                         }
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Too many requests"
                     }
                   }
                 }
@@ -3487,9 +4790,70 @@
                             "type": "string",
                             "description": "URL of the network logo, suitable for display in a UI.",
                             "example": "https://cdn.bleeprs.com/logos/mtn.png"
+                          },
+                          "available": {
+                            "type": "boolean",
+                            "description": "false when it cannot be bought right now",
+                            "example": true
                           }
                         }
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Too many requests"
                     }
                   }
                 }
@@ -3601,9 +4965,70 @@
                             "type": "string",
                             "description": "URL of the network logo, suitable for display in a UI.",
                             "example": "https://cdn.bleeprs.com/logos/mtn.png"
+                          },
+                          "available": {
+                            "type": "boolean",
+                            "description": "false when it cannot be bought right now",
+                            "example": true
                           }
                         }
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Too many requests"
                     }
                   }
                 }
@@ -3619,7 +5044,7 @@
           "Vending"
         ],
         "summary": "Requery Transaction",
-        "description": "Confirm the final status of a pending airtime, data, electricity, or cable TV purchase.",
+        "description": "Latest status of an airtime, data, electricity or cable TV purchase.",
         "operationId": "requeryVendingTransaction",
         "security": [
           {
@@ -3631,7 +5056,7 @@
             "name": "orderId",
             "in": "path",
             "required": true,
-            "description": "The purchase's own reference: an item of `data.references` for airtime and data (not `requestReference`, which names the whole request), or `requestReference` for electricity and cable TV. The value you type here is preserved across the playground — paste a real reference to check a live transaction.",
+            "description": "The purchase's own reference: an item of `data.references` (airtime, data), `requestReference` of a `200` answer (electricity, cable TV), or `transaction_id` from Vending Logs.",
             "schema": {
               "type": "string"
             },
@@ -3640,7 +5065,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Requery completed. Use `data.status` to determine the final outcome.",
+            "description": "The status we have on record. Use data.status.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3666,7 +5091,8 @@
                           "enum": [
                             "SUCCESS",
                             "FAILED",
-                            "PENDING"
+                            "PENDING",
+                            "UNRESOLVED"
                           ],
                           "example": "SUCCESS"
                         },
@@ -3691,8 +5117,36 @@
               }
             }
           },
+          "401": {
+            "description": "API key missing, wrong or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayStatus": {
+                      "type": "string",
+                      "example": "88"
+                    },
+                    "gatewayMessage": {
+                      "type": "string",
+                      "example": "Unsucessfull"
+                    },
+                    "requestReference": {
+                      "type": "string",
+                      "example": "7RX2HpbKWMkHktB2VNth"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "Invalid Authorization"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
-            "description": "No transaction was found for the supplied orderId. Double-check the requestReference from the original purchase response.",
+            "description": "No such purchase for your business. Check you used the right reference.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3719,36 +5173,8 @@
               }
             }
           },
-          "425": {
-            "description": "Requery is only available at least 2 minutes and 1 second after the original purchase.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "gatewayStatus": {
-                      "type": "string",
-                      "example": "88"
-                    },
-                    "gatewayMessage": {
-                      "type": "string",
-                      "example": "Unsucessfull"
-                    },
-                    "requestReference": {
-                      "type": "string",
-                      "example": "bpr_req_a1b2c3d4e5f6"
-                    },
-                    "data": {
-                      "type": "string",
-                      "example": "Please wait at least 2 minutes and 1 second after the transaction before attempting a requery."
-                    }
-                  }
-                }
-              }
-            }
-          },
           "429": {
-            "description": "The maximum number of requery attempts for this transaction has been reached. Contact support to have the status resolved manually.",
+            "description": "Rate limit reached (60 requests per 3 seconds per business)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3764,39 +5190,11 @@
                     },
                     "requestReference": {
                       "type": "string",
-                      "example": "bpr_req_a1b2c3d4e5f6"
+                      "example": "7RX2HpbKWMkHktB2VNth"
                     },
                     "data": {
                       "type": "string",
-                      "example": "Max requery attempts reached. Please contact support for manual verification."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider could not be reached to confirm the status. Retry after a short delay.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "gatewayStatus": {
-                      "type": "string",
-                      "example": "88"
-                    },
-                    "gatewayMessage": {
-                      "type": "string",
-                      "example": "Unsucessfull"
-                    },
-                    "requestReference": {
-                      "type": "string",
-                      "example": "bpr_req_a1b2c3d4e5f6"
-                    },
-                    "data": {
-                      "type": "string",
-                      "example": "Unable to verify transaction status with the provider at this time. Please try again later."
+                      "example": "Too many requests"
                     }
                   }
                 }

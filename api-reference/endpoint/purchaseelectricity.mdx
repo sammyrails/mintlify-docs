@@ -1,10 +1,8 @@
 ---
 title: "Purchase Electricity"
 openapi: "POST /purchaseElectricity"
-description: "Purchase electricity token for a meter"
+description: "Pay for an electricity quote and get the token"
 ---
-
-{/* EKO-HIDDEN (go-live: replace everything below the front matter with this block, without the comment marks)
 
 ## Overview
 
@@ -20,12 +18,12 @@ Pay for electricity with a quote from [Get Electricity Quote](/api-reference/end
   The `quoteId` from Get Electricity Quote. A quote is held for 5 minutes and can be used once.
 </RequestField>
 
-The old body (`amount`, `meter`, `phone`, `disco`, `vendType`) is no longer accepted.
+The old body (`amount`, `meter`, `phone`, `disco`, `vendType`) is no longer accepted: it is refused with `400` and nothing is charged.
 
 ## Response Fields
 
 <ResponseField name="requestReference" type="string">
-  Reference to store for reconciliation, support, and requerying pending transactions.
+  On a `200`, the reference of this purchase: store it for reconciliation and support. On a `202` it is not the purchase's reference; see [When the answer is 202](/vending#when-electricity-or-cable-tv-answers-202).
 </ResponseField>
 
 <ResponseField name="token" type="string">
@@ -41,94 +39,51 @@ The old body (`amount`, `meter`, `phone`, `disco`, `vendType`) is no longer acce
 </ResponseField>
 
 <ResponseField name="commission" type="number">
-  Commission earned on the purchase, in Naira.
+  Your discount on the purchase, in Naira. It is already taken off the amount charged.
 </ResponseField>
+
+## Example
+
+```bash
+curl -X POST https://api.bleeprs.com/api/purchaseElectricity \
+  -H "Authorization: Bearer $BLEEPRS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "quoteId": "6f1c2b0e-3a4d-4e5f-8a9b-0c1d2e3f4a5b" }'
+```
+
+Success (`200`):
+
+```json
+{
+  "gatewayStatus": "00",
+  "gatewayMessage": "Successfully Processed",
+  "requestReference": "ba4a5a5f-2018-4376-86c5-3b1874a7e890",
+  "data": {
+    "token": "0000-0000-0000-0000-0000",
+    "units": 12.8,
+    "receiptNo": "",
+    "commission": 93.02
+  }
+}
+```
 
 ## Status Codes
 
-| Code | Meaning |
-|------|---------|
-| `200` | Purchase completed successfully. Token details are returned in `data`. |
-| `202` | Purchase accepted but not yet confirmed (`gatewayStatus: "01"`). Wait at least 2 minutes, then call [Requery Transaction](/api-reference/endpoint/requeryvendingtransaction). |
-| `400` | `gatewayStatus: "01"` ("Invalid payload"): `quoteId` is missing. Other refusals (`"88"`): `data` says why. If the wallet was debited, it is refunded automatically. |
-| `404` | Quote not found (also for a quote that belongs to another business). |
-| `409` | The quote was already used, or it has expired. Get a new quote. |
-| `429` | Another purchase for the same meter and amount is already in progress. Wait for it to finish. |
-| `503` | The purchase could not be started. Nothing was charged; try again. |
+| Code | `data` (example) | Meaning |
+|------|------|---------|
+| `200` | token details | Purchase completed. Keep `requestReference`. |
+| `202` | `Vending is pending. Please requery.` | **Not finished yet**, even when `gatewayStatus` is `"00"`. Do not buy again. See [When the answer is 202](/vending#when-electricity-or-cable-tv-answers-202). |
+| `400` | none (`gatewayStatus: "01"`, "Invalid payload") | `quoteId` is missing, for example when the old body is sent. Nothing was charged. |
+| `400` | the reason | Low balance, or the provider declined the purchase. If your wallet was debited, it has been refunded. |
+| `404` | `Quote not found` | Unknown quote, or it belongs to another business. |
+| `409` | `This quote has already been used. Please get a new quote.` | A quote pays once. |
+| `409` | `This quote has expired. Please get a new quote.` | Quotes last 5 minutes. |
+| `429` | `Transaction in progress for this meter and amount. Please wait.` | The same meter and amount was bought in the last 2 minutes. Nothing was charged, and the quote can still be used until it expires. |
+| `500` | `The purchase could not be recorded, so it was not sent. …` | Nothing was bought. `data` says whether the refund is done or pending. |
+| `503` | `The purchase could not be started. Please try again.` | Nothing was charged. |
 
 ## Notes
 
-- Always get a new quote if the customer changes the amount or the meter.
-- If the API returns `gatewayStatus: "01"` with `202`, wait at least 2 minutes before calling [Requery Transaction](/api-reference/endpoint/requeryvendingtransaction) with the `requestReference`.
-
-*/}
-
-
-## Overview
-
-<Warning>
-The request panel on this page calls the **live** API with your real API key. There is no test mode: sending it makes a real purchase and spends money from your vending wallet.
-</Warning>
-
-Purchase an electricity token for a validated meter. The token will be generated instantly and can be used to recharge the meter.
-
-## Request Body
-
-<RequestField name="meter" type="string" required>
-  Validated meter number.
-</RequestField>
-
-<RequestField name="disco" type="string" required>
-  Electricity provider `productCode` from the electricity catalog.
-</RequestField>
-
-<RequestField name="vendType" type="string" required>
-  Meter type, such as `PREPAID` or `POSTPAID`.
-</RequestField>
-
-<RequestField name="amount" type="number" required>
-  Electricity amount in Naira.
-</RequestField>
-
-<RequestField name="phone" type="string">
-  Customer phone number for the transaction.
-</RequestField>
-
-## Response Fields
-
-<ResponseField name="requestReference" type="string">
-  Reference to store for reconciliation, support, and requerying pending transactions.
-</ResponseField>
-
-<ResponseField name="token" type="string">
-  Electricity token for successful prepaid purchases.
-</ResponseField>
-
-<ResponseField name="units" type="number">
-  Units returned for successful electricity purchases, when available.
-</ResponseField>
-
-<ResponseField name="receiptNo" type="string">
-  Receipt number returned for successful purchases, when available.
-</ResponseField>
-
-<ResponseField name="commission" type="number">
-  Commission earned on the purchase, in Naira.
-</ResponseField>
-
-## Status Codes
-
-| Code | Meaning |
-|------|---------|
-| `200` | Purchase completed successfully. Token details are returned in `data`. |
-| `202` | Purchase accepted but not yet confirmed. Wait at least 2 minutes, then call [Requery Transaction](/api-reference/endpoint/requeryvendingtransaction) to confirm the final status. |
-| `400` | The request could not be processed. Common causes: invalid payload, insufficient balance, or the purchase was declined by the provider. If the wallet was debited, it is automatically refunded. |
-| `429` | Another purchase for the same meter and amount is already in progress. Retry after a short delay or with a different amount. |
-
-## Notes
-
-- Validate the meter before purchase and let the customer confirm the returned details.
-- Use the minimum and maximum amount returned by the electricity catalog.
-- The `vendType` must match the customer's meter type.
-- If the API returns `gatewayStatus: "01"` or an accepted pending response, wait at least 2 minutes before calling [Requery Transaction](/api-reference/endpoint/requeryvendingtransaction).
-- Successful prepaid purchases include token details in the response data.
+- Get a new quote if the customer changes the amount or the meter.
+- If the wallet is short, top up and pay the same quote again while it is still valid.
+- `commission` is your discount. It is already taken off the amount charged.

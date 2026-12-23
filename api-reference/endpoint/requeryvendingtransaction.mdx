@@ -6,9 +6,9 @@ description: "Confirm the final status of a pending vending transaction"
 
 ## Overview
 
-Customers can requery vending transactions from the public API. Use this endpoint when an airtime, data, electricity, or cable TV purchase returns a pending response.
+Get the latest status of an airtime, data, electricity or cable TV purchase. We check unfinished purchases with the provider for you; this endpoint returns the status we have on record.
 
-The `orderId` path value is the purchase's own reference. For **airtime and data**, use the item's value from `data.references` in the purchase response (one per item). For **electricity and cable TV**, use `requestReference`. The `requestReference` of an airtime or data request names the whole request, not one purchase, so requery answers `404` for it.
+The `orderId` path value is the purchase's own reference. For **airtime and data**, use the item's value from `data.references` in the purchase response (one per item). For **electricity and cable TV**, use `requestReference` when the purchase answered `200`, or the `transaction_id` from [Vending Logs](/api-reference/endpoint/vendinglogs) when it answered `202` (see [When the answer is 202](/vending#when-electricity-or-cable-tv-answers-202)). Any other `requestReference` names a request, not a purchase, so requery answers `404` for it.
 
 ## Request
 
@@ -22,7 +22,7 @@ curl --location 'https://api.bleeprs.com/api/requeryTransaction/bpr_req_a1b2c3d4
 ## Path Parameters
 
 <RequestField name="orderId" type="string" required>
-  The purchase's reference: an item of `data.references` (airtime, data) or `requestReference` (electricity, cable TV).
+  The purchase's reference: an item of `data.references` (airtime, data), `requestReference` of a `200` answer (electricity, cable TV), or `transaction_id` from Vending Logs (any type).
 </RequestField>
 
 ## Response Fields
@@ -44,7 +44,7 @@ curl --location 'https://api.bleeprs.com/api/requeryTransaction/bpr_req_a1b2c3d4
 </ResponseField>
 
 <ResponseField name="status" type="string">
-  Current transaction status, such as `SUCCESS`, `FAILED`, or `PENDING`.
+  `SUCCESS`, `FAILED` (your wallet is refunded), `PENDING` (still being checked) or `UNRESOLVED` (no answer from the provider after 7 days: contact support).
 </ResponseField>
 
 <ResponseField name="reference" type="string">
@@ -59,21 +59,36 @@ curl --location 'https://api.bleeprs.com/api/requeryTransaction/bpr_req_a1b2c3d4
   Electricity units for successful electricity purchases, when available.
 </ResponseField>
 
+## Example Response
+
+```json
+{
+  "gatewayStatus": "00",
+  "gatewayMessage": "Sucessfully Processed",
+  "requestReference": "pz3GH9OONNszeKxMCny2",
+  "data": {
+    "status": "SUCCESS",
+    "reference": "8d1e4b7a-2c9f-4a3e-b5d6-7e8f9a0b1c2d",
+    "token": "0000-0000-0000-0000-0000",
+    "units": 12.8
+  }
+}
+```
+
+`token` and `units` are only there for a successful electricity purchase.
+
 ## Status Codes
 
 | Code | Meaning |
 |------|---------|
-| `200` | Requery completed. Use `data.status` to determine the final outcome (`SUCCESS`, `FAILED`, or still `PENDING`). |
-| `404` | No transaction was found for the supplied `orderId`. Check you used the right reference: an item of `data.references` for airtime and data, `requestReference` for electricity and cable TV. |
-| `425` | Too early. Requery is only available at least 2 minutes and 1 second after the original purchase. |
-| `429` | The maximum number of requery attempts for this transaction has been reached. Contact support to have the status resolved manually. |
-| `502` | The provider could not be reached to confirm the status. Retry after a short delay. |
+| `200` | Requery completed. Use `data.status` to determine the final outcome (`SUCCESS`, `FAILED`, `PENDING` or `UNRESOLVED`). |
+| `404` | No transaction was found for the supplied `orderId`. Check you used the right reference (see Overview). The answer is the same for a purchase of another business. |
+| `429` | Rate limit reached (60 requests per 3 seconds). Wait and retry. |
 
 ## Notes
 
-- For **airtime and data**, use the item's value from `data.references` in the purchase response (one per item). For **electricity and cable TV**, use `requestReference`.
-- Wait at least 2 minutes after the original purchase before requerying a pending transaction.
+- We first check an unfinished purchase 3 to 6 minutes after it was made, again about 3 hours later, then every 12 hours for up to 7 days. Requerying more often does not make it faster.
 - Store both the original purchase response and the requery result for reconciliation and support.
 - For successful electricity purchases, the response can include token and units details.
 - If the transaction is still `PENDING`, do not submit a duplicate purchase for the same customer request.
-- In the Mintlify playground, the `orderId` value you type is preserved as you move between endpoints — paste the reference from a real purchase response to test end-to-end.
+- In the request panel, the `orderId` value you type is preserved as you move between endpoints — paste the reference from a real purchase response to test end-to-end.

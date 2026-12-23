@@ -112,6 +112,8 @@ Success (`202`):
 | `403`  | `Country not on your account. Add it under Coverage.`                  | Add the country on the Coverage page.                     |
 | `403`  | `Country not available yet. Please contact support.`                   | Contact support.                                          |
 | `403`  | `ReceiverNumber Required or Invalid`                                   | Send the full international number.                       |
+| `403`  | `Email List Cannot Be Empty If Email is Enabled`                       | Send `emails`, or remove `sendtoEmail`.                   |
+| `400`  | `Invalid request body`                                                 | The body is not valid JSON, or a field has the wrong type. |
 | `503`  | `Service temporarily unavailable. Please try again`                    | Retry after a few seconds.                                |
 
 If the SMS cannot be sent for any reason, **no code is kept and nothing is charged**: just call Send Evidence again.

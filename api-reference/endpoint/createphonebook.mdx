@@ -15,4 +15,4 @@ curl -X POST https://api.bleeprs.com/api/craetePhonebook \
   -d '{ "name": "Customers Lagos", "description": "Newsletter list" }'
 ```
 
-Both `name` and `description` are required (`403 Name and Description are Required`). Success is `202` with the new phonebook in `data`; keep its `ID` and add numbers with [Create Contacts](/api-reference/endpoint/createcontact).
+Both `name` and `description` are required (`403 Name and Description are Required`). `503 Phonebook could not be saved. Please try again` means nothing was saved: retry. Success is `202` with the new phonebook in `data`; keep its `ID` and add numbers with [Create Contacts](/api-reference/endpoint/createcontact).

@@ -1,0 +1,175 @@
+---
+title: "Get Electricity Quote"
+openapi: "POST /quoteElectricity"
+description: "Check a meter and get the exact amount to pay before buying"
+---
+
+## Overview
+
+Get a quote before every electricity purchase. The quote checks the meter (customer name and address) and works out the exact amount that will leave your wallet, including VAT and your discount. Then pay with [Purchase Electricity](/api-reference/endpoint/purchaseelectricity) using the `quoteId`.
+
+- A quote is held for **5 minutes** and can be used **once**.
+- You can request up to **30 quotes per minute**.
+- Getting a quote does not charge anything.
+
+## Request Body
+
+<RequestField name="meter" type="string" required>
+  Meter number.
+</RequestField>
+
+<RequestField name="disco" type="string" required>
+  Electricity provider `productCode` from the electricity catalog.
+</RequestField>
+
+<RequestField name="vendType" type="string" required>
+  `PREPAID` or `POSTPAID`.
+</RequestField>
+
+<RequestField name="amount" type="number" required>
+  Amount in Naira, at most 2 decimal places, within the disco's limits from the catalog.
+</RequestField>
+
+<RequestField name="phone" type="string" required>
+  Customer phone number. The electricity provider requires it. Either `0` followed by 10 digits
+  (e.g. `08012345678`) or `234` followed by 10 digits (e.g. `2348012345678`; a leading `+` is accepted).
+  A quote without a valid phone is refused with a 400 error, and no money is taken.
+</RequestField>
+
+<RequestField name="comment" type="string">
+  Optional. Your own note, kept with the purchase.
+</RequestField>
+
+## Response Fields
+
+<ResponseField name="quoteId" type="string">
+  Send this to Purchase Electricity.
+</ResponseField>
+
+<ResponseField name="expiresAt" type="string">
+  When the quote expires, in UTC (5 minutes after it was made). `expiresIn` is the time it is held, in seconds (300).
+</ResponseField>
+
+<ResponseField name="customerName" type="string">
+  Name on the meter, from the provider. Show it to your customer before paying.
+</ResponseField>
+
+<ResponseField name="customerAddress" type="string">
+  Address on the meter, from the provider.
+</ResponseField>
+
+<ResponseField name="meterType" type="string">
+  `NMD` (normal), `MD` (Maximum Demand) or `UNKNOWN` (the provider could not confirm). Maximum Demand and unconfirmed meters get no discount.
+</ResponseField>
+
+<ResponseField name="amount" type="number">
+  The amount you asked for.
+</ResponseField>
+
+<ResponseField name="vatPercent" type="number">
+  VAT included in the price for this disco (0 when none).
+</ResponseField>
+
+<ResponseField name="vatAmount" type="number">
+  The VAT part of `amount`. Your discount is worked out on the amount without it.
+</ResponseField>
+
+<ResponseField name="discountRate" type="number">
+  Your discount rate, in percent (0 when there is no discount).
+</ResponseField>
+
+<ResponseField name="discount" type="number">
+  Your discount in Naira (may be capped per purchase for some discos).
+</ResponseField>
+
+<ResponseField name="discountNote" type="string">
+  Empty when you got your discount or have none set. `md`: no discount because it is a Maximum Demand meter. `unconfirmed`: no discount because the provider could not confirm the meter type.
+</ResponseField>
+
+<ResponseField name="amountToPay" type="number">
+  Exactly what Purchase Electricity will take from your wallet.
+</ResponseField>
+
+The answer also repeats `disco`, `discoName`, `meter`, `vendType`, `phone` and `comment`, and gives `minAmount` and `outstanding` (debt on the meter) when the provider reports them.
+
+<Note>
+If the provider does not answer the meter check, you still get a quote: `meterType` is `UNKNOWN`, the customer name and address are empty, `minAmount` and `outstanding` may be `null`, and there is no discount. Ask your customer to confirm the meter number before you pay.
+</Note>
+
+## Example
+
+```bash
+curl -X POST https://api.bleeprs.com/api/quoteElectricity \
+  -H "Authorization: Bearer $BLEEPRS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "meter": "12345678910",
+    "disco": "EKO",
+    "vendType": "PREPAID",
+    "amount": 10000,
+    "phone": "08000000000"
+  }'
+```
+
+Success (`200`):
+
+```json
+{
+  "gatewayStatus": "00",
+  "gatewayMessage": "Sucessfully Processed",
+  "requestReference": "MeFA6hb5riS4e7K1RlO2",
+  "data": {
+    "quoteId": "6f1c2b0e-3a4d-4e5f-8a9b-0c1d2e3f4a5b",
+    "expiresAt": "2026-12-20T10:05:00Z",
+    "expiresIn": 300,
+    "disco": "EKO",
+    "discoName": "EKO",
+    "meter": "12345678910",
+    "vendType": "PREPAID",
+    "customerName": "ADA OBI",
+    "customerAddress": "12 Sample Street, Lagos",
+    "minAmount": 350,
+    "outstanding": 0,
+    "meterType": "NMD",
+    "amount": 10000,
+    "vatPercent": 7.5,
+    "vatAmount": 697.67,
+    "discountRate": 1,
+    "discount": 93.02,
+    "discountNote": "",
+    "amountToPay": 9906.98,
+    "phone": "08000000000",
+    "comment": ""
+  }
+}
+```
+
+For a ₦10,000 EKO purchase at a 1% discount: VAT 7.5% is ₦697.67, the discount is 1% of ₦9,302.33 = ₦93.02, so `amountToPay` is ₦9,906.98.
+
+## Status Codes
+
+| Code | Meaning |
+|------|---------|
+| `200` | Quote created. |
+| `400` | `gatewayStatus: "01"` ("Invalid payload"): `meter`, `disco`, `vendType` or `amount` is missing or has the wrong type. Other refusals are `"88"` and `data` says why (table below). |
+| `429` | More than 30 quotes in a minute. Wait and try again. |
+| `503` | Pricing is not available right now, or the quote could not be saved. Nothing was charged. Try again. |
+
+### Refusals (`400`, `gatewayStatus: "88"`)
+
+| `data` | What to do |
+|------|---------|
+| `Enter a valid meter number` | Letters, digits, `-`, `/` and `.` only, up to 50 characters. |
+| `Invalid disco code` | Use a `productCode` from [Electricity Providers](/api-reference/endpoint/electricitylist). |
+| `vendType must be PREPAID or POSTPAID` | Fix the value. |
+| `Enter the customer's phone number` | Send `phone`. |
+| `Enter a valid phone number: 0 followed by 10 digits, or 234 followed by 10 digits` | Fix the number. |
+| `Amount must be greater than 0` / `Amount can have at most 2 decimal places` | Fix the amount. |
+| `Amount out of range. Min: ₦…, Max: ₦…` | Stay within the disco's limits. |
+| `This meter number was not accepted for this disco. Please check both and try again.` | Check the meter number and the disco with your customer. |
+| `No active NGN vending account found` | Contact support to set up your vending wallet. |
+
+## Notes
+
+- Get a new quote if the amount or the meter changes, or if the quote has expired.
+- [Validate Meter](/api-reference/endpoint/validateelectricity) still works but is not needed: the quote checks the meter.

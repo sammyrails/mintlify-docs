@@ -12,16 +12,14 @@ Retrieve detailed transaction logs for your vending activities. Filter by status
 
 <RequestExample>
 ```bash
-curl --location 'https://api.bleeprs.com/api/logEntries?status=success&network=mtn&search=08000000000&startdate=2025-09-17&enddate=2025-09-17&page=0&perPage=1&download=true' \
+curl --location 'https://api.bleeprs.com/api/logEntries?status=success&type=airtime,data&from=2026-12-01&to=2026-12-18&page=0&perPage=20' \
 --header 'Authorization: Bearer YOUR_API_KEY'
 ```
 </RequestExample>
 
 ## Parameters
 
-{/* EKO-HIDDEN (go-live with core develop → main: replace the parameters below with this list, without the comment marks; also add `meter_type` to the row fields)
-
-Filters can be combined. Lists take several values separated by commas, for example `type=electricity,cabletv`.
+Filters can be combined. Where a filter takes a list, separate the values with commas (at most 10), for example `type=electricity,cabletv`. Leave a filter out, or send `all`, to include everything. A value that is not allowed is refused with `400`, and `data` names the filter.
 
 <RequestField name="page" type="number">
   Page number. **Pages start at 0** (0 = first page).
@@ -40,7 +38,7 @@ Filters can be combined. Lists take several values separated by commas, for exam
 </RequestField>
 
 <RequestField name="type" type="string">
-  One or more of `airtime`, `data`, `electricity`, `cabletv`.
+  One or more of `airtime`, `data`, `electricity`, `cabletv` (`cable` is also accepted).
 </RequestField>
 
 <RequestField name="status" type="string">
@@ -48,59 +46,19 @@ Filters can be combined. Lists take several values separated by commas, for exam
 </RequestField>
 
 <RequestField name="network" type="string">
-  One or more networks or providers, for example `MTN`, `GLO`, `AIRTEL`, `9MOBILE`, a disco or a cable TV provider.
+  One or more networks or providers, for example `MTN`, `GLO`, `AIRTEL`, `9MOBILE`, `EKO` or `DSTV`. Letters and digits only.
 </RequestField>
 
 <RequestField name="meterType" type="string">
-  Electricity only. One or more of `normal`, `md` (Maximum Demand), `unconfirmed`.
+  Electricity only. One or more of `normal`, `md` (Maximum Demand), `unconfirmed` (includes older purchases with no meter type). Other purchase types are left out when you use it.
 </RequestField>
 
 <RequestField name="search" type="string">
-  Phone number, reference, meter number or smartcard number.
+  Part of a phone number, `transaction_id`, meter number or smartcard number (up to 64 characters).
 </RequestField>
 
 <RequestField name="download" type="boolean">
-  `true` returns the rows as a CSV file.
-</RequestField>
-
-Row field added: `meter_type` — for electricity, `NMD` (normal), `MD` (Maximum Demand) or `UNKNOWN`; empty for older purchases and other types.
-
-*/}
-
-<RequestField name="page" type="number">
-  Page number for pagination (default: 0)
-</RequestField>
-
-<RequestField name="perPage" type="number">
-  Number of records per page (default: 10)
-</RequestField>
-
-<RequestField name="startdate" type="string">
-  Start date for filtering (format: YYYY-MM-DD)
-</RequestField>
-
-<RequestField name="enddate" type="string">
-  End date for filtering (format: YYYY-MM-DD)
-</RequestField>
-
-<RequestField name="download" type="boolean">
-  Whether to include download-ready format
-</RequestField>
-
-<RequestField name="status" type="string">
-  Transaction status filter. Options include `success`, `failed`, and `pending`
-</RequestField>
-
-<RequestField name="type" type="string">
-  Transaction type filter. Options include `airtime`, `data`, `electricity`, `cable`, and `all`
-</RequestField>
-
-<RequestField name="network" type="string">
-  Network filter. Options: `MTN`, `GLO`, `AIRTEL`, `9MOBILE`, `all`
-</RequestField>
-
-<RequestField name="search" type="string">
-  Search by part of a phone number, transaction ID, meter number or smartcard number
+  `true` returns every matching row as a CSV file instead of JSON (`page` and `perPage` are not used).
 </RequestField>
 
 ## Response
@@ -146,7 +104,7 @@ Row field added: `meter_type` — for electricity, `NMD` (normal), `MD` (Maximum
 </ResponseField>
 
 <ResponseField name="transaction_id" type="string">
-  Bleeprs' reference for this purchase — the value you requery with. For airtime and data it is the item's value from `data.references` in the purchase response; for electricity and cable TV it is the purchase's `requestReference`.
+  Bleeprs' reference for this purchase — the value you requery with. For airtime and data it is the item's value from `data.references` in the purchase response; for electricity and cable TV it is the `requestReference` of a purchase that answered `200`. When a purchase answered `202`, take the reference from here.
 </ResponseField>
 
 <ResponseField name="type" type="string">
@@ -154,7 +112,7 @@ Row field added: `meter_type` — for electricity, `NMD` (normal), `MD` (Maximum
 </ResponseField>
 
 <ResponseField name="status" type="string">
-  `SUCCESS`, `PENDING` or `FAILED`.
+  `SUCCESS`, `PENDING`, `FAILED` or `UNRESOLVED` (no answer from the provider after 7 days: contact support).
 </ResponseField>
 
 <ResponseField name="phone_number" type="string">
@@ -170,7 +128,7 @@ Row field added: `meter_type` — for electricity, `NMD` (normal), `MD` (Maximum
 </ResponseField>
 
 <ResponseField name="commission" type="string">
-  Your commission on the purchase as text, for example `"₦2.00"`.
+  Your commission (discount) on the purchase as text, for example `"₦2.00"`.
 </ResponseField>
 
 <ResponseField name="data_plan" type="string">
@@ -182,7 +140,7 @@ Row field added: `meter_type` — for electricity, `NMD` (normal), `MD` (Maximum
 </ResponseField>
 
 <ResponseField name="time" type="string">
-  Date of the purchase, `month/day/year` (for example `"9/18/2025"`).
+  Date of the purchase, `month/day/year` (for example `"12/18/2026"`). For the exact time use `created_at`.
 </ResponseField>
 
 <ResponseField name="operator" type="string">
@@ -191,6 +149,18 @@ Row field added: `meter_type` — for electricity, `NMD` (normal), `MD` (Maximum
 
 <ResponseField name="comment" type="string">
   Your own note, if you sent a `comment` with the purchase. Empty otherwise.
+</ResponseField>
+
+<ResponseField name="meter_type" type="string">
+  Electricity only: `NMD` (normal), `MD` (Maximum Demand) or `UNKNOWN`. Empty for older purchases and other types.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  Date and time of the purchase in UTC, ISO 8601 (for example `"2026-12-18T09:21:34Z"`, which is 10:21 in Nigeria).
+</ResponseField>
+
+<ResponseField name="refunded" type="boolean">
+  `true` when the money for a failed purchase has been returned to your wallet.
 </ResponseField>
 
 ## Example Response
@@ -213,9 +183,12 @@ Row field added: `meter_type` — for electricity, `NMD` (normal), `MD` (Maximum
         "commission": "₦2.00",
         "data_plan": "MTN_DATA_PRODUCT_CODE",
         "description": "",
-        "time": "9/18/2025",
+        "time": "12/18/2026",
         "operator": "",
-        "comment": ""
+        "comment": "",
+        "meter_type": "",
+        "created_at": "2026-12-18T09:21:34Z",
+        "refunded": false
       },
       {
         "id": 12,
@@ -223,14 +196,17 @@ Row field added: `meter_type` — for electricity, `NMD` (normal), `MD` (Maximum
         "type": "ELECTRICITY",
         "status": "SUCCESS",
         "phone_number": "08000000000",
-        "network": "IKEJA_ELECTRIC",
+        "network": "IKEJA",
         "amount": "₦5000.00",
         "commission": "₦50.00",
         "data_plan": "12345678910",
         "description": "1234 5678 9101 1121 3141",
-        "time": "9/18/2025",
+        "time": "12/18/2026",
         "operator": "",
-        "comment": "Order 1742"
+        "comment": "Order 1742",
+        "meter_type": "NMD",
+        "created_at": "2026-12-18T08:05:10Z",
+        "refunded": false
       }
     ],
     "total_pages": 1,
@@ -240,26 +216,10 @@ Row field added: `meter_type` — for electricity, `NMD` (normal), `MD` (Maximum
 }
 ```
 
-{/* EKO-HIDDEN (go-live with core develop → main: add these three fields to "Transaction Fields" and to the example, without the comment marks)
-
-<ResponseField name="meter_type" type="string">
-  Electricity only: `NMD` (normal), `MD` (Maximum Demand) or `UNKNOWN`. Empty for older purchases and other types.
-</ResponseField>
-
-<ResponseField name="created_at" type="string">
-  Date and time of the purchase in UTC, ISO 8601 (for example `"2026-12-18T09:21:34Z"`, which is 10:21 in Nigeria).
-</ResponseField>
-
-<ResponseField name="refunded" type="boolean">
-  `true` when the money for a failed purchase has been returned to your wallet.
-</ResponseField>
-
-*/}
-
 ## Notes
 
 - Results are newest first. Use `page` and `perPage` to move through them; pages start at 0.
-- Date filters include both the start and the end date.
+- Date filters include both the start and the end day, in Nigeria time.
 - `search` matches part of a phone number, `transaction_id`, meter number or smartcard number.
 - Amounts and commission are text in Naira (`"₦200.00"`).
 - The response has no provider (partner) references or costs: these stay internal to Bleeprs. Quote `transaction_id` when you contact support.

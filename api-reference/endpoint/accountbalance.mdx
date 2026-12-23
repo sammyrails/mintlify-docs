@@ -34,6 +34,22 @@ Returns the balances held by your organisation across every currency you have be
   </Expandable>
 </ResponseField>
 
+<ResponseField name="VendingBalance" type="object">
+  The Naira wallet that airtime, data, electricity and cable TV are paid from. Read this one before a vending purchase: it may not be the first `NGN` entry in `GlobalBalance`. It is left out if you have no vending wallet.
+
+  <Expandable title="VendingBalance">
+    <ResponseField name="Balance" type="number">
+      Available vending balance, in Naira.
+    </ResponseField>
+    <ResponseField name="Currency" type="string">
+      Always `NGN`.
+    </ResponseField>
+    <ResponseField name="AccountNumber" type="string">
+      Reference identifier for the wallet.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
 ## Example Response
 
 ```json
@@ -49,7 +65,12 @@ Returns the balances held by your organisation across every currency you have be
         "Currency": "NGN",
         "AccountNumber": "ACC_0001"
       }
-    ]
+    ],
+    "VendingBalance": {
+      "Balance": 7450.00,
+      "Currency": "NGN",
+      "AccountNumber": "ACC_0001"
+    }
   }
 }
 ```

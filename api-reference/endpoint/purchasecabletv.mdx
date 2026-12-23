@@ -10,7 +10,7 @@ description: "Purchase a subscription for Cable TV"
 The request panel on this page calls the **live** API with your real API key. There is no test mode: sending it makes a real purchase and spends money from your vending wallet.
 </Warning>
 
-Purchase a subscription package for a validated Cable TV smartcard. The subscription will be activated instantly.
+Purchase a subscription package for a validated Cable TV smartcard. The subscription is activated as soon as the provider confirms.
 
 ## Request Body
 
@@ -19,7 +19,7 @@ Purchase a subscription package for a validated Cable TV smartcard. The subscrip
 </RequestField>
 
 <RequestField name="provider" type="string" required>
-  Cable TV provider from the cable TV catalog.
+  The `network` value from the cable TV catalog.
 </RequestField>
 
 <RequestField name="bouquetCode" type="string" required>
@@ -34,10 +34,14 @@ Purchase a subscription package for a validated Cable TV smartcard. The subscrip
   Customer phone number for the transaction.
 </RequestField>
 
+<RequestField name="comment" type="string">
+  Optional. Your own note (up to 255 characters), shown in Vending Logs.
+</RequestField>
+
 ## Response Fields
 
 <ResponseField name="requestReference" type="string">
-  Reference to store for reconciliation, support, and requerying pending transactions.
+  On a `200`, the reference of this purchase: store it for reconciliation and support. On a `202` it is not the purchase's reference; see [When the answer is 202](/vending#when-electricity-or-cable-tv-answers-202).
 </ResponseField>
 
 <ResponseField name="smartcard" type="string">
@@ -57,7 +61,7 @@ Purchase a subscription package for a validated Cable TV smartcard. The subscrip
 </ResponseField>
 
 <ResponseField name="commission" type="number">
-  Commission earned on the purchase, in Naira.
+  Your discount on the purchase, in Naira. It is already taken off the amount charged.
 </ResponseField>
 
 ## Status Codes
@@ -65,12 +69,14 @@ Purchase a subscription package for a validated Cable TV smartcard. The subscrip
 | Code | Meaning |
 |------|---------|
 | `200` | Subscription completed successfully. Package details are returned in `data`. |
-| `202` | Subscription accepted but not yet confirmed. Wait at least 2 minutes, then call [Requery Transaction](/api-reference/endpoint/requeryvendingtransaction) to confirm the final status. |
-| `400` | The request could not be processed. Common causes: invalid payload, insufficient balance, or the purchase was declined by the provider. If the wallet was debited, it is automatically refunded. |
+| `202` | **Not finished yet**, even when `gatewayStatus` is `"00"`. Do not buy again. See [When the answer is 202](/vending#when-electricity-or-cable-tv-answers-202). |
+| `400` | `gatewayStatus: "01"` ("Invalid payload"): a required field is missing. `"88"`: `data` says why, for example low balance or the provider declined the purchase. If your wallet was debited, it has been refunded. |
+| `429` | The same smartcard and bouquet was bought in the last 2 minutes. Nothing was charged. |
+| `500` | The purchase could not be recorded and was not sent. `data` says whether the refund is done or pending. |
 
 ## Notes
 
 - Validate the smartcard before purchase and let the customer confirm the returned details.
 - Use the `productCode` from the cable TV catalog as `bouquetCode`.
 - Use the package amount returned by the catalog.
-- If the API returns `gatewayStatus: "01"` or an accepted pending response, wait at least 2 minutes before calling [Requery Transaction](/api-reference/endpoint/requeryvendingtransaction).
+- After a `202`, follow the purchase with [Vending Logs](/api-reference/endpoint/vendinglogs) and [Requery Transaction](/api-reference/endpoint/requeryvendingtransaction) before trying again.

@@ -10,7 +10,21 @@ A template is a message with numbered placeholders that you fill in each time yo
 Hi {{1}}, your order {{2}} is ready for pickup.
 ```
 
-New templates are **awaiting approval** until the Bleeprs team reviews them. You will get an email when the template is approved. Until then it cannot be used to send messages.
+New templates are **awaiting approval** until the Bleeprs team reviews them. You will get an email when the template is approved. Until then it cannot be used to send messages. If it is rejected, [Get Templates](/api-reference/endpoint/gettemplate) shows `Status: "REJECTED"` and the reason.
+
+```bash
+curl -X POST https://api.bleeprs.com/api/createTemplates \
+  -H "Authorization: Bearer $BLEEPRS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Order ready",
+    "slug": "order-ready",
+    "body": "Hi {{1}}, your order {{2}} is ready for pickup.",
+    "useCase": "business"
+  }'
+```
+
+`name`, `slug`, `body` and `useCase` are all required. Success is `201` with the saved template in `data`; keep its `TemplateID`.
 
 #### Placeholder rules
 
@@ -49,6 +63,14 @@ The message sent is: `Hi Ada, your order A-1742 is ready for pickup.`
 - `indexes` must have at least as many values as the highest placeholder number. Extra values are ignored.
 - Values may be text or numbers. Empty values are refused.
 - A template without placeholders needs no `indexes`.
+
+#### Errors
+
+| Status | `data` (example) | What to do |
+| ------ | ---------------- | ---------- |
+| `403`  | `Name, Slug, Body and UseCase are Required` | Send all four fields. |
+| `400`  | `Placeholders must be numbered from {{1}} with no gaps: {{2}} is missing` | Fix the placeholders (rules above). |
+| `503`  | `Template could not be saved. Please try again` | Nothing was saved. Retry. |
 
 #### Editing a template
 

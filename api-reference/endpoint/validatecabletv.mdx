@@ -36,8 +36,15 @@ Validate a Cable TV smartcard (e.g., DSTV, GOTV, Startimes) against the provider
   Outstanding amount returned for the smartcard, when available.
 </ResponseField>
 
+## Status Codes
+
+| Code | Meaning |
+|------|---------|
+| `200` | The provider answered. Details are in `data`. |
+| `400` | `gatewayStatus: "01"` ("Invalid payload"): a required field is missing. `"88"`: `data` says why, for example `Invalid cable provider` or the provider did not accept the number. |
+
 ## Notes
 
 - Call [Cable TV Bouquets](/api-reference/endpoint/cabletvlist) first to get supported providers and packages.
-- Use the provider value from the catalog when validating the smartcard.
+- Use the `network` value from the catalog as `provider` when validating the smartcard.
 - Show the returned customer details to the customer before purchase.

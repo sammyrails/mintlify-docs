@@ -62,6 +62,10 @@ The `data` field is an array of data plan entries. Each entry contains the field
   URL of the network logo, suitable for display in a UI.
 </ResponseField>
 
+<ResponseField name="available" type="boolean">
+  `false` when this plan cannot be bought right now. Hide it or mark it unavailable, and check again later.
+</ResponseField>
+
 ## Example Response
 
 ```json
@@ -80,7 +84,8 @@ The `data` field is an array of data plan entries. Each entry contains the field
       "description": "1GB — 30 days",
       "amount": 1000,
       "dataValue": 1024,
-      "networkLogo": "https://cdn.bleeprs.com/logos/mtn.png"
+      "networkLogo": "https://cdn.bleeprs.com/logos/mtn.png",
+      "available": true
     }
   ]
 }

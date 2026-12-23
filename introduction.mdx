@@ -62,13 +62,13 @@ Bleeprs uses standard HTTP codes to show whether a request succeeded. In general
 | ------ | --------------------------------------------------------------------------------------------- |
 | `200`  | Success (reads).                                                                              |
 | `201`  | Created (for example a new template).                                                         |
-| `202`  | Accepted (a message was charged and queued, an OTP was confirmed, contacts were saved).       |
+| `202`  | Accepted (a message was charged and queued, an OTP was confirmed, contacts were saved). For electricity and cable TV purchases it means **not finished yet**: see [Vending](/vending#when-electricity-or-cable-tv-answers-202). |
 | `400`  | The body is not valid JSON or has the wrong shape.                                            |
 | `401`  | The API key is missing, wrong, revoked, or the account or IP address is not permitted.        |
 | `403`  | The request was understood but refused (for example sender not approved, low balance, wrong OTP). `data` says why. |
 | `404`  | Not found (for example a message reference that is not yours).                                |
-| `410`  | The endpoint no longer does anything (`PUT /updateTemplates`).                               |
-| `422`  | The message could not be processed. Nothing was charged.                                      |
+| `409`  | An electricity quote was already used or has expired. Get a new quote.                       |
+| `422`  | The message or vending batch could not be processed. `data` says why.                         |
 | `429`  | Rate limit reached. Wait and retry.                                                           |
 | `503`  | A temporary problem on our side. Retry after a short wait. Where the text says "Nothing was charged", nothing was. |
 

@@ -6,11 +6,9 @@ description: "Verify electricity meter ownership before purchase"
 
 ## Overview
 
-{/* EKO-HIDDEN (go-live: remove the comment marks)
 <Note>
 You do not need this call before buying: [Get Electricity Quote](/api-reference/endpoint/quoteelectricity) checks the meter and returns the customer's name and address together with the price.
 </Note>
-*/}
 
 Validate an electricity meter number against the specified distribution company (DisCo) to ensure it belongs to a valid customer and retrieve their details.
 
@@ -46,8 +44,15 @@ Validate an electricity meter number against the specified distribution company 
   Outstanding amount returned for the meter, when available.
 </ResponseField>
 
+## Status Codes
+
+| Code | Meaning |
+|------|---------|
+| `200` | The provider answered. Details are in `data`. |
+| `400` | `gatewayStatus: "01"` ("Invalid payload"): a required field is missing. `"88"`: `data` says why, for example `Invalid disco code` or the provider did not accept the number. |
+
 ## Notes
 
-- Call [Electricity Providers](/api-reference/endpoint/electricitylist) first and use the returned `productCode` as `disco`.
+- Call [Electricity Providers](/api-reference/endpoint/electricitylist) first and use the returned `productCode` as `disco`, exactly as written.
 - `vendType` should match the customer's meter type, such as `PREPAID` or `POSTPAID`.
 - Show the returned customer name, address, minimum amount, and outstanding amount to the customer before purchase.

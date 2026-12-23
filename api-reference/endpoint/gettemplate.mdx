@@ -11,4 +11,26 @@ curl "https://api.bleeprs.com/api/getTemplates?page=0&perPage=20" \
   -H "Authorization: Bearer $BLEEPRS_KEY"
 ```
 
-Each item in `data.Items` includes `TemplateID` (pass it as `template.templateId` in Send Message), `TemplateName`, `TemplateSlug`, `TemplateBody`, `UseCase` and `IsApproved`. Only templates with `IsApproved: true` can be used. `IsApproved: false` means awaiting approval (new or edited).
+### Filters (optional)
+
+| Query      | Rules                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------- |
+| `approved` | `true` lists only approved templates (the ones you can send with).                       |
+| `search`   | Templates whose name or slug starts with this text. Up to 64 characters (`400` if longer). |
+
+### Item fields
+
+Each item in `data.Items` includes:
+
+| Field             | Meaning                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| `TemplateID`      | Pass it as `template.templateId` in [Send Message](/api-reference/endpoint/sendmessage). |
+| `TemplateName`, `TemplateSlug`, `TemplateBody`, `UseCase` | What you saved.                                  |
+| `Status`          | `APPROVED`, `AWAITING_APPROVAL` (new or edited) or `REJECTED`.                           |
+| `IsApproved`      | `true` only when `Status` is `APPROVED`. Only these can be used to send.                 |
+| `RejectionReason` | Why it was rejected. Empty otherwise.                                                   |
+| `RejectedAt`      | When it was rejected. Left out otherwise.                                               |
+
+To fix a rejected template, edit it in the dashboard. It goes back to `AWAITING_APPROVAL`.
+
+`503 Templates could not be loaded. Please try again` is a temporary problem: retry.
